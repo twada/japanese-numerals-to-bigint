@@ -1,0 +1,211 @@
+/**
+ * japanese-numerals-to-bigint - Converts Japanese Numerals into bigint.
+ *
+ * https://github.com/twada/japanese-numerals-to-bigint
+ *
+ * Copyright (c) 2024 Takuto Wada
+ * Licensed under the MIT license.
+ */
+const JAPANESE_NUMERAL_CHARS = {
+  〇: 0n,
+  一: 1n,
+  二: 2n,
+  三: 3n,
+  四: 4n,
+  五: 5n,
+  六: 6n,
+  七: 7n,
+  八: 8n,
+  九: 9n,
+  // formal numerals (daiji) used in legal documents
+  壱: 1n,
+  弐: 2n,
+  参: 3n
+} as const;
+type JapaneseNumeralChar = keyof typeof JAPANESE_NUMERAL_CHARS;
+// type JapaneseNumerals = typeof JAPANESE_NUMERAL_CHARS[JapaneseNumeralChar];
+const japaneseNumeralChars = new Set(Object.keys(JAPANESE_NUMERAL_CHARS));
+function isJapaneseNumeralChar (char: string): char is JapaneseNumeralChar {
+  return japaneseNumeralChars.has(char);
+}
+
+const PLACES_IN_SUBSEQ = {
+  十: 1n,
+  百: 2n,
+  千: 3n,
+  // formal numerals (daiji) used in legal documents
+  拾: 1n
+} as const;
+type PlaceInSubseqChar = keyof typeof PLACES_IN_SUBSEQ;
+// type PlaceNumInSubseq = typeof PLACES_IN_SUBSEQ[PlaceCharInSubseq];
+type PlaceChar = '一' | PlaceInSubseqChar;
+const placeInSubseqChars = new Set(Object.keys(PLACES_IN_SUBSEQ));
+function isPlaceInSubseqChar (char: string): char is PlaceInSubseqChar {
+  return placeInSubseqChars.has(char);
+}
+
+const POWERS_OF_MYRIAD = {
+  万: 4n,
+  億: 8n,
+  兆: 12n
+} as const;
+type MyriadChar = keyof typeof POWERS_OF_MYRIAD;
+type PowerOfMyriad = 0n | typeof POWERS_OF_MYRIAD[MyriadChar];
+const myriadChars = new Set(Object.keys(POWERS_OF_MYRIAD));
+function isMyriadChar (char: string): char is MyriadChar {
+  return myriadChars.has(char);
+}
+
+type ValidCharacter = JapaneseNumeralChar | PlaceInSubseqChar | MyriadChar;
+type CharInSubseq = JapaneseNumeralChar | PlaceInSubseqChar;
+
+const validCharacters = new Set(Object.keys(JAPANESE_NUMERAL_CHARS)
+  .concat(Object.keys(PLACES_IN_SUBSEQ))
+  .concat(Object.keys(POWERS_OF_MYRIAD)));
+
+type SubSequenceAccumulator = {
+  values: bigint[],
+  currentBigints: bigint[],
+  exponent: bigint,
+  lastPlace: PlaceChar,
+  usedPlaces: PlaceChar[]
+};
+
+function reduceSubseqToBigints (acc: SubSequenceAccumulator): bigint[] {
+  if (!isPlaceInSubseqChar(acc.lastPlace)) {
+    // positional notation or place of '一'
+    if ((acc.currentBigints.length > 0) && (acc.currentBigints[acc.currentBigints.length - 1] === 0n)) {
+      throw new Error('Positional notation or place of "一" should not start with zero');
+    }
+    return acc.values.concat(acc.currentBigints);
+  }
+  const exponent: bigint = PLACES_IN_SUBSEQ[acc.lastPlace];
+  // if seq starts with 十,百,千, treat them as 一十,一百,一千
+  const seqForPlace = (acc.currentBigints.length === 0) ? acc.currentBigints.concat(1n * (10n ** exponent)) : acc.currentBigints;
+  if (seqForPlace.length !== 1) {
+    throw new Error('Each place (' + Object.keys(PLACES_IN_SUBSEQ).join(',') + ') should not have more than one digit');
+  }
+  if (seqForPlace[0] === 0n) {
+    throw new Error('Each place (' + Object.keys(PLACES_IN_SUBSEQ).join(',') + ') should not start with zero');
+  }
+  return acc.values.concat(seqForPlace);
+}
+
+function subseqCharsToBigints (subseq: CharInSubseq[]): bigint[] {
+  return reduceSubseqToBigints(subseq.reduce((prev: SubSequenceAccumulator, char: CharInSubseq): SubSequenceAccumulator => {
+    if (isPlaceInSubseqChar(char)) {
+      if (prev.usedPlaces.indexOf(char) !== -1) {
+        throw new Error(char + ' appears more than once in subsequence');
+      }
+      return {
+        values: reduceSubseqToBigints(prev),
+        currentBigints: [],
+        exponent: PLACES_IN_SUBSEQ[char],
+        lastPlace: char,
+        usedPlaces: prev.usedPlaces.concat(char)
+      };
+    }
+    // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
+    if (char === '一' && (prev.lastPlace === '十' || prev.lastPlace === '百')) {
+      throw new Error('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"');
+    }
+    return {
+      ...prev,
+      currentBigints: prev.currentBigints.concat(JAPANESE_NUMERAL_CHARS[char] * (10n ** prev.exponent)),
+      exponent: prev.exponent + 1n
+    };
+  }, { values: [], currentBigints: [], exponent: 0n, lastPlace: '一', usedPlaces: ['一'] }));
+}
+
+type Accumulator = {
+  values: bigint[],
+  exponent: PowerOfMyriad,
+  currentSubseqChars: CharInSubseq[]
+};
+
+function reduceAccToBigints (acc: Accumulator): bigint[] {
+  if (acc.exponent > 0n) {
+    if (acc.currentSubseqChars.length === 0) {
+      throw new Error(Object.keys(POWERS_OF_MYRIAD).join(',') + ' cannot be adjacent to each other or be the first character of the sequence');
+    }
+    if (acc.currentSubseqChars.length === 1 && acc.currentSubseqChars[0] === '千') {
+      throw new Error('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"');
+    }
+  }
+  const numseq = subseqCharsToBigints(acc.currentSubseqChars).map((n) => n * (10n ** acc.exponent));
+  return acc.values.concat(numseq);
+}
+
+function charsToBigints (chars: ValidCharacter[]): bigint[] {
+  return reduceAccToBigints(chars.reverse().reduce((prev: Accumulator, char: ValidCharacter): Accumulator => {
+    if (isMyriadChar(char)) {
+      return {
+        values: reduceAccToBigints(prev),
+        exponent: POWERS_OF_MYRIAD[char],
+        currentSubseqChars: []
+      };
+    }
+    return {
+      ...prev,
+      currentSubseqChars: prev.currentSubseqChars.concat([char])
+    };
+  }, { values: [], exponent: 0n, currentSubseqChars: [] }));
+}
+
+function charsToBigint (chars: ValidCharacter[]): bigint {
+  if (chars.length === 1 && isJapaneseNumeralChar(chars[0]) && JAPANESE_NUMERAL_CHARS[chars[0]] === 0n) {
+    // treat zero as special case
+    return 0n;
+  }
+
+  let prev = 0n;
+  let sum = 0n;
+  for (const num of charsToBigints(chars)) {
+    if (num === 0n) {
+      continue;
+    }
+    if (prev >= num) {
+      throw new Error('Wrong sequence of numerals');
+    }
+    sum += num;
+    prev = num;
+  }
+  return sum;
+}
+
+function assertValidCharacters (chars: string[]): asserts chars is ValidCharacter[] {
+  if (!chars.every((c) => validCharacters.has(c))) {
+    throw new Error('Input contains invalid character. Allows only ' + Array.from(validCharacters.keys()).join(''));
+  }
+}
+
+function assertLength (japaneseNumerals: string): void {
+  if (japaneseNumerals.length === 0) {
+    throw new Error('japaneseNumerals is empty');
+  }
+  if (japaneseNumerals.length > 32) {
+    throw new Error('length of japaneseNumerals is too long');
+  }
+}
+
+function assertString (input: any): asserts input is string {
+  if (typeof input !== 'string') {
+    throw new TypeError('japaneseNumerals argument must be a string');
+  }
+}
+
+/**
+ * Converts Japanese Numerals into bigint.
+ *
+ * @param {string} japaneseNumerals string of Japanese Numerals
+ * @returns {bigint} bigint represented by japaneseNumerals
+ * @throws {TypeError} when `japaneseNumerals` is not a string
+ * @throws {Error} when `japaneseNumerals` is invalid
+ */
+export function japaneseNumeralsToBigInt (japaneseNumerals: any): bigint {
+  assertString(japaneseNumerals);
+  assertLength(japaneseNumerals);
+  const chars = japaneseNumerals.split('');
+  assertValidCharacters(chars);
+  return charsToBigint(chars);
+}

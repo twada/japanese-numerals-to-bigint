@@ -1,0 +1,52 @@
+{
+  "name": "japanese-numerals-to-bigint",
+  "description": "convert Japanese Numerals into bigint",
+  "version": "0.0.0",
+  "author": {
+    "name": "Takuto WADA",
+    "email": "takuto.wada@gmail.com",
+    "url": "https://github.com/twada"
+  },
+  "license": "MIT",
+  "keywords": [
+    "japanese",
+    "kansuji",
+    "number",
+    "bigint",
+    "numeral"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "module-sync": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "!**/__tests__",
+    "CHANGELOG.md",
+    "README.md",
+    "package.json"
+  ],
+  "devDependencies": {
+    "@power-assert/node": "^0.4.2",
+    "@types/node": "^22.10.1",
+    "neostandard": "^0.11.9",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.2"
+  },
+  "scripts": {
+    "clean": "rimraf dist",
+    "build": "tsc",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "test:unit": "node --test --import @power-assert/node \"./dist/__tests__/*test.mjs\"",
+    "test": "npm run clean && npm run build && npm run test:unit"
+  }
+}

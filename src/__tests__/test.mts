@@ -1,0 +1,195 @@
+import { describe, it } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { japaneseNumeralsToBigInt } from '../index.mjs';
+
+function testConv (spec: { input: string, expected: bigint }) {
+  const input = spec.input;
+  const expected = spec.expected;
+  it('input: ' + input + ', expected: ' + expected, function () {
+    assert(japaneseNumeralsToBigInt(input) === expected);
+  });
+}
+
+describe('japanese-numerals-to-number', function () {
+  describe('zero', function () {
+    testConv({ input: '〇', expected: 0n });
+  });
+  describe('positional notation', function () {
+    testConv({ input: '三〇', expected: 30n });
+    testConv({ input: '六八', expected: 68n });
+    testConv({ input: '一六〇〇', expected: 1600n });
+    testConv({ input: '二〇一七', expected: 2017n });
+    testConv({ input: '一一一一一', expected: 11111n });
+  });
+  describe('numerals for places: 十,百,千', function () {
+    testConv({ input: '二十', expected: 20n });
+    testConv({ input: '五十九', expected: 59n });
+    testConv({ input: '三百二', expected: 302n });
+    testConv({ input: '四千五百', expected: 4500n });
+  });
+  describe('if starts with 十,百,千, treat them as 一十,一百,一千', function () {
+    testConv({ input: '十', expected: 10n });
+    testConv({ input: '十五', expected: 15n });
+    testConv({ input: '百', expected: 100n });
+    testConv({ input: '百十', expected: 110n });
+    testConv({ input: '百八', expected: 108n });
+    testConv({ input: '千六', expected: 1006n });
+    testConv({ input: '千十', expected: 1010n });
+    testConv({ input: '千百十', expected: 1110n });
+  });
+  describe('numerals for the name of powers of myriad: 万,億,兆', function () {
+    testConv({ input: '百万', expected: 1000000n });
+    testConv({ input: '一万五千八百', expected: 15800n });
+    testConv({ input: '二億五千万', expected: 250000000n });
+    testConv({ input: '十兆百億七百万', expected: 10010007000000n });
+    testConv({ input: '百兆三', expected: 100000000000003n });
+    testConv({ input: '二千万', expected: 20000000n });
+    testConv({ input: '一千万', expected: 10000000n });
+  });
+  describe('mixture with positional notation', function () {
+    testConv({ input: '一万五〇〇〇', expected: 15000n });
+    testConv({ input: '一万五千八〇〇', expected: 15800n });
+  });
+  describe('if 千 sen does not directly precede the name of powers of myriad or if numbers are lower than 2,000, attaching 一 ichi is optional.', function () {
+    testConv({ input: '千五百', expected: 1500n });
+    testConv({ input: '一千五百', expected: 1500n });
+    testConv({ input: '千五百万', expected: 15000000n });
+    testConv({ input: '一千五百万', expected: 15000000n });
+  });
+  describe('formal numerals called daiji: 壱,弐,参,拾', function () {
+    testConv({ input: '参弐壱', expected: 321n });
+    testConv({ input: '弐拾参', expected: 23n });
+    testConv({ input: '拾弐万参千弐百拾壱', expected: 123211n });
+  });
+  describe('Number.MAX_SAFE_INTEGER => 9007199254740991', function () {
+    testConv({ input: '九千七兆千九百九十二億五千四百七十四万九百九十一', expected: BigInt(Number.MAX_SAFE_INTEGER) });
+    testConv({ input: '九〇〇七兆一九九二億五四七四万九九一', expected: BigInt(Number.MAX_SAFE_INTEGER) });
+  });
+  describe('exceptional cases', function () {
+    it('throws TypeError when input is not a string', function () {
+      assert.throws(function () {
+        japaneseNumeralsToBigInt(null);
+      }, TypeError);
+    });
+    it('throws Error when input contains unsupported characters', function () {
+      assert.throws(function () {
+        japaneseNumeralsToBigInt('第百十六回');
+      }, Error);
+    });
+    it('throws Error when input string is empty', function () {
+      assert.throws(function () {
+        japaneseNumeralsToBigInt('');
+      }, Error);
+    });
+    it('throws Error when input string is too long', function () {
+      assert.throws(function () {
+        japaneseNumeralsToBigInt('一二三四五六七八九〇一二三四五六七八九〇一二三四五六七八九〇一二三');
+      }, Error);
+    });
+    describe('throws Error when input string is wrong sequence of numerals', function () {
+      function wrongSequence (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /Wrong sequence of numerals/);
+        });
+      }
+      wrongSequence('十百千');
+      wrongSequence('三十七百九千');
+      wrongSequence('四万三億二兆');
+    });
+    describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
+      function wrongSequence (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /appears more than once in subsequence/);
+        });
+      }
+      wrongSequence('十十');
+      wrongSequence('二十五十');
+      wrongSequence('三十二十');
+      wrongSequence('八百五百');
+    });
+    describe('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"', function () {
+      function explicitIchi (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /"一百" and "一十" are invalid in common writing\. 100 is just "百", and 10 is just "十"/);
+        });
+      }
+      explicitIchi('一十');
+      explicitIchi('一百');
+      explicitIchi('一百一十');
+      explicitIchi('四百一十五');
+      it('in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.', function () {
+        assert(japaneseNumeralsToBigInt('壱百壱拾') === 110n);
+      });
+    });
+    describe('万,億,兆 cannot be adjacent to each other or be the first character of the sequence', function () {
+      function wrongMyriads (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /万,億,兆 cannot be adjacent to each other or be the first character of the sequence/);
+        });
+      }
+      wrongMyriads('万');
+      wrongMyriads('億');
+      wrongMyriads('兆');
+      wrongMyriads('兆億万');
+    });
+    describe('Each place (十,百,千,拾) should not have more than one digit', function () {
+      function wrongNumberOfDigitsForPlaces (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /Each place \(十,百,千,拾\) should not have more than one digit/);
+        });
+      }
+      wrongNumberOfDigitsForPlaces('六七百');
+      wrongNumberOfDigitsForPlaces('二〇〇十七');
+      wrongNumberOfDigitsForPlaces('三四千五六七百');
+    });
+    describe('Each place (十,百,千,拾) should not start with zero', function () {
+      function placesStartsWithZero (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /Each place \(十,百,千,拾\) should not start with zero/);
+        });
+      }
+      placesStartsWithZero('〇十');
+      placesStartsWithZero('〇千〇百〇十');
+    });
+    describe('Positional notation or place of "一" should not start with zero', function () {
+      function placesStartsWithZero (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /Positional notation or place of "一" should not start with zero/);
+        });
+      }
+      placesStartsWithZero('〇〇');
+      placesStartsWithZero('〇十〇');
+      placesStartsWithZero('〇一二三');
+      placesStartsWithZero('十〇');
+      placesStartsWithZero('千〇');
+      placesStartsWithZero('千〇〇');
+      placesStartsWithZero('〇万');
+    });
+    describe('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"', function () {
+      function senDirectlyPrecedesTheNameOfPowersOfMyriad (input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"/);
+        });
+      }
+      senDirectlyPrecedesTheNameOfPowersOfMyriad('千万');
+      senDirectlyPrecedesTheNameOfPowersOfMyriad('一億千万');
+      senDirectlyPrecedesTheNameOfPowersOfMyriad('億千万');
+    });
+  });
+});
