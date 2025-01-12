@@ -8,6 +8,8 @@
     "sourceMap": true,
     "verbatimModuleSyntax": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "outDir": "./dist",
     "rootDir": "./src",
   },
