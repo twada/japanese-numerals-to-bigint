@@ -10,7 +10,7 @@ function testConv (spec: { input: string, expected: bigint }) {
   });
 }
 
-describe('japanese-numerals-to-number', function () {
+describe('japanese-numerals-to-bigint', function () {
   describe('zero', function () {
     testConv({ input: '〇', expected: 0n });
   });
@@ -64,6 +64,11 @@ describe('japanese-numerals-to-number', function () {
   describe('Number.MAX_SAFE_INTEGER => 9007199254740991', function () {
     testConv({ input: '九千七兆千九百九十二億五千四百七十四万九百九十一', expected: BigInt(Number.MAX_SAFE_INTEGER) });
     testConv({ input: '九〇〇七兆一九九二億五四七四万九九一', expected: BigInt(Number.MAX_SAFE_INTEGER) });
+  });
+  describe('Greater than Number.MAX_SAFE_INTEGER(9007199254740991)', function () {
+    testConv({ input: '九千七兆千九百九十二億五千四百七十四万九百九十二', expected: 9007199254740992n });
+    testConv({ input: '一京', expected: 10000000000000000n });
+    testConv({ input: '一垓', expected: 100000000000000000000n });
   });
   describe('exceptional cases', function () {
     it('throws TypeError when input is not a string', function () {
@@ -127,12 +132,12 @@ describe('japanese-numerals-to-number', function () {
         assert(japaneseNumeralsToBigInt('壱百壱拾') === 110n);
       });
     });
-    describe('万,億,兆 cannot be adjacent to each other or be the first character of the sequence', function () {
+    describe('万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence', function () {
       function wrongMyriads (input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
-          }, /万,億,兆 cannot be adjacent to each other or be the first character of the sequence/);
+          }, /万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence/);
         });
       }
       wrongMyriads('万');

@@ -47,7 +47,9 @@ function isPlaceInSubseqChar (char: string): char is PlaceInSubseqChar {
 const POWERS_OF_MYRIAD = {
   万: 4n,
   億: 8n,
-  兆: 12n
+  兆: 12n,
+  京: 16n,
+  垓: 20n
 } as const;
 type MyriadChar = keyof typeof POWERS_OF_MYRIAD;
 type PowerOfMyriad = 0n | typeof POWERS_OF_MYRIAD[MyriadChar];
