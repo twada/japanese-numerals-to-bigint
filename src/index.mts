@@ -153,7 +153,7 @@ function charsToBigints (chars: ValidCharacter[]): bigint[] {
 }
 
 function charsToBigint (chars: ValidCharacter[]): bigint {
-  if (chars.length === 1 && isJapaneseNumeralChar(chars[0]) && JAPANESE_NUMERAL_CHARS[chars[0]] === 0n) {
+  if (chars.length === 1 && typeof chars[0] === 'string' && isJapaneseNumeralChar(chars[0]) && JAPANESE_NUMERAL_CHARS[chars[0]] === 0n) {
     // treat zero as special case
     return 0n;
   }
