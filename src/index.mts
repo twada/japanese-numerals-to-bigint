@@ -175,10 +175,11 @@ function charsToBigint (chars: ValidCharacter[]): bigint {
   return sum;
 }
 
-function assertValidCharacters (chars: string[]): asserts chars is ValidCharacter[] {
+function toValidCharacters (chars: string[]): ValidCharacter[] {
   if (!chars.every((c) => validCharacters.has(c))) {
     throw new Error('Input contains invalid character. Allows only ' + Array.from(validCharacters.keys()).join(''));
   }
+  return chars as ValidCharacter[];
 }
 
 function assertLength (japaneseNumerals: string): void {
@@ -190,12 +191,6 @@ function assertLength (japaneseNumerals: string): void {
   }
 }
 
-function assertString (input: any): asserts input is string {
-  if (typeof input !== 'string') {
-    throw new TypeError('japaneseNumerals argument must be a string');
-  }
-}
-
 /**
  * Converts Japanese Numerals into bigint.
  *
@@ -204,10 +199,10 @@ function assertString (input: any): asserts input is string {
  * @throws {TypeError} when `japaneseNumerals` is not a string
  * @throws {Error} when `japaneseNumerals` is invalid
  */
-export function japaneseNumeralsToBigInt (japaneseNumerals: any): bigint {
-  assertString(japaneseNumerals);
+export function japaneseNumeralsToBigInt (japaneseNumerals: string): bigint {
+  if (typeof japaneseNumerals !== 'string') {
+    throw new TypeError('japaneseNumerals argument must be a string');
+  }
   assertLength(japaneseNumerals);
-  const chars = japaneseNumerals.split('');
-  assertValidCharacters(chars);
-  return charsToBigint(chars);
+  return charsToBigint(toValidCharacters(japaneseNumerals.split('')));
 }

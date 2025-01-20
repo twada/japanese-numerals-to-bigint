@@ -71,11 +71,6 @@ describe('japanese-numerals-to-bigint', function () {
     testConv({ input: '一垓', expected: 100000000000000000000n });
   });
   describe('exceptional cases', function () {
-    it('throws TypeError when input is not a string', function () {
-      assert.throws(function () {
-        japaneseNumeralsToBigInt(null);
-      }, TypeError);
-    });
     it('throws Error when input contains unsupported characters', function () {
       assert.throws(function () {
         japaneseNumeralsToBigInt('第百十六回');
