@@ -42,11 +42,14 @@
     "typescript": "^5.8.3"
   },
   "scripts": {
+    "rebuild": "npm run clean && npm run lint && npm run compile && npm run test:dist",
+    "preversion": "npm run rebuild",
     "clean": "rimraf dist",
-    "build": "tsc",
+    "compile": "tsc",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
-    "test:unit": "node --test --import @power-assert/node \"./dist/__tests__/*test.mjs\"",
-    "test": "npm run clean && npm run build && npm run test:unit"
+    "test:dist": "node --enable-source-maps --import @power-assert/node --test \"./dist/__tests__/*test.mjs\"",
+    "test:unit": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test \"./src/__tests__/*test.mts\"",
+    "test": "npm run lint && npm run test:unit"
   }
 }

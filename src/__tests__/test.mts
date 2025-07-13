@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { japaneseNumeralsToBigInt } from '../index.mjs';
+import { japaneseNumeralsToBigInt } from '../index.mts';
 
 function testConv (spec: { input: string, expected: bigint }) {
   const input = spec.input;
