@@ -140,8 +140,15 @@ describe('japanese-numerals-to-bigint', function () {
       }
       wrongSequence('十百千');
       wrongSequence('三十七百九千');
+      wrongSequence('百千');
+      wrongSequence('十千');
+      // 十 and 拾 are the same place
       wrongSequence('十拾');
-      wrongSequence('百一〇〇');
+      wrongSequence('三十拾');
+      wrongSequence('九拾五十');
+      it('十 and 拾 can be used in different groups delimited by 万,億,兆,京,垓', function () {
+        assert(japaneseNumeralsToBigInt('三十万二拾') === 300020n);
+      });
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
       function wrongSequence(input: string) {
@@ -155,6 +162,33 @@ describe('japanese-numerals-to-bigint', function () {
       wrongSequence('二十五十');
       wrongSequence('三十二十');
       wrongSequence('八百五百');
+    });
+    describe('Positional notation following 十,百,千,拾 must be less than the place', function () {
+      function positionalTailOverflow(input: string, message: RegExp) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, message);
+        });
+      }
+      positionalTailOverflow('二十一五', /^Error: Positional notation following 十 must be less than 10$/);
+      positionalTailOverflow('三拾壱〇', /^Error: Positional notation following 拾 must be less than 10$/);
+      positionalTailOverflow('百一〇〇', /^Error: Positional notation following 百 must be less than 100$/);
+      positionalTailOverflow('二百一九九', /^Error: Positional notation following 百 must be less than 100$/);
+      positionalTailOverflow('二千一二三四', /^Error: Positional notation following 千 must be less than 1000$/);
+      positionalTailOverflow('二千一二三四万', /^Error: Positional notation following 千 must be less than 1000$/);
+      it('positional notation less than the place can follow', function () {
+        assert(japaneseNumeralsToBigInt('二十五') === 25n);
+        assert(japaneseNumeralsToBigInt('二百九九') === 299n);
+        assert(japaneseNumeralsToBigInt('二千九九九') === 2999n);
+        assert(japaneseNumeralsToBigInt('五千八〇〇') === 5800n);
+      });
+      it('the limit comes from the lowest place', function () {
+        assert(japaneseNumeralsToBigInt('二千三百九九') === 2399n);
+        assert.throws(function () {
+          japaneseNumeralsToBigInt('二千三百一〇〇');
+        }, /^Error: Positional notation following 百 must be less than 100$/);
+      });
     });
     describe('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"', function () {
       function explicitIchi(input: string) {
