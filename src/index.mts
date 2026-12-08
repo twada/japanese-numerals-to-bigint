@@ -24,10 +24,6 @@ const JAPANESE_NUMERAL_CHARS = {
 } as const;
 type JapaneseNumeralChar = keyof typeof JAPANESE_NUMERAL_CHARS;
 // type JapaneseNumerals = typeof JAPANESE_NUMERAL_CHARS[JapaneseNumeralChar];
-const japaneseNumeralChars = new Set(Object.keys(JAPANESE_NUMERAL_CHARS));
-function isJapaneseNumeralChar(char: string): char is JapaneseNumeralChar {
-  return japaneseNumeralChars.has(char);
-}
 
 const PLACES_IN_SUBSEQ = {
   十: 1n,
@@ -38,7 +34,6 @@ const PLACES_IN_SUBSEQ = {
 } as const;
 type PlaceInSubseqChar = keyof typeof PLACES_IN_SUBSEQ;
 // type PlaceNumInSubseq = typeof PLACES_IN_SUBSEQ[PlaceCharInSubseq];
-type PlaceChar = '一' | PlaceInSubseqChar;
 const placeInSubseqChars = new Set(Object.keys(PLACES_IN_SUBSEQ));
 function isPlaceInSubseqChar(char: string): char is PlaceInSubseqChar {
   return placeInSubseqChars.has(char);
@@ -69,14 +64,15 @@ type SubSequenceAccumulator = {
   values: bigint[];
   currentBigints: bigint[];
   exponent: bigint;
-  lastPlace: PlaceChar;
-  usedPlaces: PlaceChar[];
+  // null means the place of '一' (positional notation or ones place)
+  lastPlace: PlaceInSubseqChar | null;
+  usedPlaces: ReadonlySet<PlaceInSubseqChar>;
 };
 
 function reduceSubseqToBigints(acc: SubSequenceAccumulator): bigint[] {
-  if (!isPlaceInSubseqChar(acc.lastPlace)) {
+  if (acc.lastPlace === null) {
     // positional notation or place of '一'
-    if (acc.currentBigints.length > 0 && acc.currentBigints[acc.currentBigints.length - 1] === 0n) {
+    if (acc.currentBigints.at(-1) === 0n) {
       throw new Error('Positional notation or place of "一" should not start with zero');
     }
     return acc.values.concat(acc.currentBigints);
@@ -99,7 +95,7 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
     subseq.reduce(
       (prev: SubSequenceAccumulator, char: CharInSubseq): SubSequenceAccumulator => {
         if (isPlaceInSubseqChar(char)) {
-          if (prev.usedPlaces.indexOf(char) !== -1) {
+          if (prev.usedPlaces.has(char)) {
             throw new Error(char + ' appears more than once in subsequence');
           }
           return {
@@ -107,7 +103,7 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
             currentBigints: [],
             exponent: PLACES_IN_SUBSEQ[char],
             lastPlace: char,
-            usedPlaces: prev.usedPlaces.concat(char)
+            usedPlaces: new Set([...prev.usedPlaces, char])
           };
         }
         // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
@@ -120,7 +116,7 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
           exponent: prev.exponent + 1n
         };
       },
-      { values: [], currentBigints: [], exponent: 0n, lastPlace: '一', usedPlaces: ['一'] }
+      { values: [], currentBigints: [], exponent: 0n, lastPlace: null, usedPlaces: new Set() }
     )
   );
 }
@@ -169,12 +165,7 @@ function charsToBigints(chars: ValidCharacter[]): bigint[] {
 }
 
 function charsToBigint(chars: ValidCharacter[]): bigint {
-  if (
-    chars.length === 1 &&
-    typeof chars[0] === 'string' &&
-    isJapaneseNumeralChar(chars[0]) &&
-    JAPANESE_NUMERAL_CHARS[chars[0]] === 0n
-  ) {
+  if (chars.length === 1 && chars[0] === '〇') {
     // treat zero as special case
     return 0n;
   }
