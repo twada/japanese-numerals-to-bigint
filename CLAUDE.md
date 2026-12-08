@@ -14,6 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run test:unit` - Run tests directly on TypeScript source files
 - `npm run test:coverage` - Run unit tests with Node.js built-in coverage; fails if line, branch or function coverage of `src` is below 100%
 - `npm run test:dist` - Run tests on compiled JavaScript in dist/
+- `npm run test:mutation` - Run mutation testing with StrykerJS; fails if any mutant survives (HTML report in `reports/mutation/`)
 
 ### Testing Commands
 - Unit tests run directly on `.mts` files using `--experimental-strip-types`
@@ -21,6 +22,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Use `npm run test:unit` for faster development iterations
 - Use `npm run test:dist` to verify compiled output works correctly
 - Coverage thresholds are 100% for lines, branches and functions. Keep them at 100%: add tests for new code rather than lowering thresholds or adding coverage-ignore comments
+- Mutation testing (`stryker.config.mjs`) uses the tap runner on type-stripped sources and breaks below a 100% mutation score
+  - For a surviving mutant, first add or strengthen a test (e.g. assert error messages, not just error types; test boundary values)
+  - If no test can kill it (an equivalent mutant), treat it as a sign of redundant code and simplify the implementation rather than suppressing the mutant
 
 ## Architecture
 
@@ -64,6 +68,7 @@ The conversion operates through a multi-phase parsing approach:
 
 - oxlint (`.oxlintrc.json`, rules ported from neostandard) and oxfmt (`.oxfmtrc.json`) for TypeScript files
 - Power-assert for test assertions with Node.js built-in test runner
+- Node.js built-in test coverage and StrykerJS mutation testing
 - Strict type checking with comprehensive compiler options
 
 ## Rules

@@ -36,6 +36,8 @@
   ],
   "devDependencies": {
     "@power-assert/node": "^0.7.2",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/tap-runner": "^10.1.1",
     "@types/node": "^26.6.11",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
@@ -52,6 +54,7 @@
     "test:dist": "node --enable-source-maps --import @power-assert/node --test \"./dist/__tests__/*test.mjs\"",
     "test:unit": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test \"./src/__tests__/*test.mts\"",
     "test:coverage": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test --experimental-test-coverage --test-coverage-exclude=\"src/__tests__/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"./src/__tests__/*test.mts\"",
+    "test:mutation": "stryker run",
     "test": "npm run lint && npm run test:coverage"
   }
 }
