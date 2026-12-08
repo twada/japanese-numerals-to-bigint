@@ -61,7 +61,9 @@ function isMyriadChar(char: string): char is MyriadChar {
 type ValidCharacter = JapaneseNumeralChar | PlaceInSubseqChar | MyriadChar;
 type CharInSubseq = JapaneseNumeralChar | PlaceInSubseqChar;
 
-const validCharacters = new Set(Object.keys(JAPANESE_NUMERAL_CHARS).concat(Object.keys(PLACES_IN_SUBSEQ)).concat(Object.keys(POWERS_OF_MYRIAD)));
+const validCharacters = new Set(
+  Object.keys(JAPANESE_NUMERAL_CHARS).concat(Object.keys(PLACES_IN_SUBSEQ)).concat(Object.keys(POWERS_OF_MYRIAD))
+);
 
 type SubSequenceAccumulator = {
   values: bigint[];
@@ -81,7 +83,8 @@ function reduceSubseqToBigints(acc: SubSequenceAccumulator): bigint[] {
   }
   const exponent: bigint = PLACES_IN_SUBSEQ[acc.lastPlace];
   // if seq starts with 十,百,千, treat them as 一十,一百,一千
-  const seqForPlace = acc.currentBigints.length === 0 ? acc.currentBigints.concat(1n * 10n ** exponent) : acc.currentBigints;
+  const seqForPlace =
+    acc.currentBigints.length === 0 ? acc.currentBigints.concat(1n * 10n ** exponent) : acc.currentBigints;
   if (seqForPlace.length !== 1) {
     throw new Error('Each place (' + Object.keys(PLACES_IN_SUBSEQ).join(',') + ') should not have more than one digit');
   }
@@ -131,7 +134,10 @@ type Accumulator = {
 function reduceAccToBigints(acc: Accumulator): bigint[] {
   if (acc.exponent > 0n) {
     if (acc.currentSubseqChars.length === 0) {
-      throw new Error(Object.keys(POWERS_OF_MYRIAD).join(',') + ' cannot be adjacent to each other or be the first character of the sequence');
+      throw new Error(
+        Object.keys(POWERS_OF_MYRIAD).join(',') +
+          ' cannot be adjacent to each other or be the first character of the sequence'
+      );
     }
     if (acc.currentSubseqChars.length === 1 && acc.currentSubseqChars[0] === '千') {
       throw new Error('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"');
@@ -163,7 +169,12 @@ function charsToBigints(chars: ValidCharacter[]): bigint[] {
 }
 
 function charsToBigint(chars: ValidCharacter[]): bigint {
-  if (chars.length === 1 && typeof chars[0] === 'string' && isJapaneseNumeralChar(chars[0]) && JAPANESE_NUMERAL_CHARS[chars[0]] === 0n) {
+  if (
+    chars.length === 1 &&
+    typeof chars[0] === 'string' &&
+    isJapaneseNumeralChar(chars[0]) &&
+    JAPANESE_NUMERAL_CHARS[chars[0]] === 0n
+  ) {
     // treat zero as special case
     return 0n;
   }
