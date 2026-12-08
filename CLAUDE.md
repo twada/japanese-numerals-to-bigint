@@ -10,8 +10,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run compile` - Compile TypeScript to JavaScript (outputs to dist/)
 - `npm run lint` - Run oxlint and check formatting with oxfmt on source files
 - `npm run lint:fix` - Run oxlint with auto-fix and format source files with oxfmt
-- `npm run test` - Run lint and unit tests (fast development cycle)
+- `npm run test` - Run lint and unit tests with coverage thresholds (fast development cycle)
 - `npm run test:unit` - Run tests directly on TypeScript source files
+- `npm run test:coverage` - Run unit tests with Node.js built-in coverage; fails if line, branch or function coverage of `src` is below 100%
 - `npm run test:dist` - Run tests on compiled JavaScript in dist/
 
 ### Testing Commands
@@ -19,6 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Dist tests run on compiled `.mjs` files for production validation
 - Use `npm run test:unit` for faster development iterations
 - Use `npm run test:dist` to verify compiled output works correctly
+- Coverage thresholds are 100% for lines, branches and functions. Keep them at 100%: add tests for new code rather than lowering thresholds or adding coverage-ignore comments
 
 ## Architecture
 

@@ -51,6 +51,7 @@
     "lint:fix": "oxlint src --fix && oxfmt src",
     "test:dist": "node --enable-source-maps --import @power-assert/node --test \"./dist/__tests__/*test.mjs\"",
     "test:unit": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test \"./src/__tests__/*test.mts\"",
-    "test": "npm run lint && npm run test:unit"
+    "test:coverage": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test --experimental-test-coverage --test-coverage-exclude=\"src/__tests__/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"./src/__tests__/*test.mts\"",
+    "test": "npm run lint && npm run test:coverage"
   }
 }
