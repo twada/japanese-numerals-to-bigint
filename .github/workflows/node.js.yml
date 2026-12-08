@@ -8,6 +8,8 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # allow running manually from the Actions tab, e.g. for stacked PRs not targeting main
+  workflow_dispatch:
 
 jobs:
   build:
