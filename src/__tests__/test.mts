@@ -71,6 +71,21 @@ describe('japanese-numerals-to-bigint', function () {
     testConv({ input: '一垓', expected: 100000000000000000000n });
   });
   describe('exceptional cases', function () {
+    describe('throws TypeError when input is not a string', function () {
+      function notAString(input: unknown) {
+        it(String(input), function () {
+          assert.throws(function () {
+            // @ts-expect-error: intentionally passing a non-string value to test the runtime guard for JS callers
+            japaneseNumeralsToBigInt(input);
+          }, new TypeError('japaneseNumerals argument must be a string'));
+        });
+      }
+      notAString(1);
+      notAString(1n);
+      notAString(null);
+      notAString(undefined);
+      notAString(['一']);
+    });
     it('throws Error when input contains unsupported characters', function () {
       assert.throws(function () {
         japaneseNumeralsToBigInt('第百十六回');
