@@ -151,7 +151,7 @@ Converts a string of Japanese numerals to a BigInt value.
 # Install dependencies
 npm install
 
-# Run tests
+# Run lint and tests (with 100% coverage thresholds)
 npm test
 
 # Run linting
