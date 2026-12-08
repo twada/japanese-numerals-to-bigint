@@ -8,8 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run rebuild` - Full rebuild cycle: clean, lint, compile, and test dist files
 - `npm run clean` - Remove the dist directory
 - `npm run compile` - Compile TypeScript to JavaScript (outputs to dist/)
-- `npm run lint` - Run ESLint on source files
-- `npm run lint:fix` - Run ESLint with auto-fix
+- `npm run lint` - Run oxlint and check formatting with oxfmt on source files
+- `npm run lint:fix` - Run oxlint with auto-fix and format source files with oxfmt
 - `npm run test` - Run lint and unit tests (fast development cycle)
 - `npm run test:unit` - Run tests directly on TypeScript source files
 - `npm run test:dist` - Run tests on compiled JavaScript in dist/
@@ -60,7 +60,7 @@ The conversion operates through a multi-phase parsing approach:
 
 ### Code Quality Tools
 
-- ESLint with neostandard configuration for TypeScript files
+- oxlint (`.oxlintrc.json`, rules ported from neostandard) and oxfmt (`.oxfmtrc.json`) for TypeScript files
 - Power-assert for test assertions with Node.js built-in test runner
 - Strict type checking with comprehensive compiler options
 

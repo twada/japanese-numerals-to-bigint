@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { japaneseNumeralsToBigInt } from '../index.mts';
 
-function testConv (spec: { input: string, expected: bigint }) {
+function testConv(spec: { input: string; expected: bigint }) {
   const input = spec.input;
   const expected = spec.expected;
   it('input: ' + input + ', expected: ' + expected, function () {
@@ -87,7 +87,7 @@ describe('japanese-numerals-to-bigint', function () {
       }, Error);
     });
     describe('throws Error when input string is wrong sequence of numerals', function () {
-      function wrongSequence (input: string) {
+      function wrongSequence(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -99,7 +99,7 @@ describe('japanese-numerals-to-bigint', function () {
       wrongSequence('四万三億二兆');
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
-      function wrongSequence (input: string) {
+      function wrongSequence(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -112,7 +112,7 @@ describe('japanese-numerals-to-bigint', function () {
       wrongSequence('八百五百');
     });
     describe('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"', function () {
-      function explicitIchi (input: string) {
+      function explicitIchi(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -128,7 +128,7 @@ describe('japanese-numerals-to-bigint', function () {
       });
     });
     describe('万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence', function () {
-      function wrongMyriads (input: string) {
+      function wrongMyriads(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -141,7 +141,7 @@ describe('japanese-numerals-to-bigint', function () {
       wrongMyriads('兆億万');
     });
     describe('Each place (十,百,千,拾) should not have more than one digit', function () {
-      function wrongNumberOfDigitsForPlaces (input: string) {
+      function wrongNumberOfDigitsForPlaces(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -153,7 +153,7 @@ describe('japanese-numerals-to-bigint', function () {
       wrongNumberOfDigitsForPlaces('三四千五六七百');
     });
     describe('Each place (十,百,千,拾) should not start with zero', function () {
-      function placesStartsWithZero (input: string) {
+      function placesStartsWithZero(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -164,7 +164,7 @@ describe('japanese-numerals-to-bigint', function () {
       placesStartsWithZero('〇千〇百〇十');
     });
     describe('Positional notation or place of "一" should not start with zero', function () {
-      function placesStartsWithZero (input: string) {
+      function placesStartsWithZero(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
@@ -180,7 +180,7 @@ describe('japanese-numerals-to-bigint', function () {
       placesStartsWithZero('〇万');
     });
     describe('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"', function () {
-      function senDirectlyPrecedesTheNameOfPowersOfMyriad (input: string) {
+      function senDirectlyPrecedesTheNameOfPowersOfMyriad(input: string) {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);

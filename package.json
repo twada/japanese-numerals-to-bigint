@@ -35,19 +35,20 @@
     "package.json"
   ],
   "devDependencies": {
-    "@power-assert/node": "^0.6.0",
-    "@types/node": "^24.0.0",
-    "neostandard": "^0.12.0",
-    "rimraf": "^6.0.1",
-    "typescript": "^5.8.3"
+    "@power-assert/node": "^0.7.2",
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "rimraf": "^6.1.4",
+    "typescript": "^7.0.2"
   },
   "scripts": {
     "rebuild": "npm run clean && npm run lint && npm run compile && npm run test:dist",
     "preversion": "npm run rebuild",
     "clean": "rimraf dist",
     "compile": "tsc",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "oxlint src && oxfmt --check src",
+    "lint:fix": "oxlint src --fix && oxfmt src",
     "test:dist": "node --enable-source-maps --import @power-assert/node --test \"./dist/__tests__/*test.mjs\"",
     "test:unit": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test \"./src/__tests__/*test.mts\"",
     "test": "npm run lint && npm run test:unit"
