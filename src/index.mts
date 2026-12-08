@@ -116,15 +116,18 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
             usedPlaces: new Set([...prev.usedPlaces, char])
           };
         }
-        // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
-        if (char === '一' && (prev.lastPlace === '十' || prev.lastPlace === '百')) {
-          throw new Error('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"');
-        }
-        // in formal writing, where the digit 1 is explicitly written, 1 is written as 壱
-        if (char === '一' && prev.lastPlace === '拾') {
-          throw new Error(
-            '"一拾" is invalid. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"'
-          );
+        // 一 directly before a place, i.e. written as the digit of the place
+        if (char === '一' && prev.currentBigints.length === 0) {
+          // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
+          if (prev.lastPlace === '十' || prev.lastPlace === '百') {
+            throw new Error('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"');
+          }
+          // in formal writing, where the digit 1 is explicitly written, 1 is written as 壱
+          if (prev.lastPlace === '拾') {
+            throw new Error(
+              '"一拾" is invalid. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"'
+            );
+          }
         }
         return {
           ...prev,
