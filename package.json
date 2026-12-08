@@ -59,6 +59,7 @@
     "test:mutation": "stryker run",
     "test:conformance": "node --experimental-strip-types --enable-source-maps --test ./src/__tests__/conformance.spec.mts",
     "test:spec": "quint test spec/japaneseNumerals.qnt && quint run spec/japaneseNumerals.qnt --invariant=specIsSound --max-steps=40 --verbosity=1",
+    "review:spec": "node --experimental-strip-types --enable-source-maps ./src/__tests__/spec-review.mts",
     "verify:spec": "quint verify spec/japaneseNumerals.qnt --invariant=specIsSound --max-steps=3",
     "test": "npm run lint && npm run test:coverage"
   }
