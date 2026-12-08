@@ -154,6 +154,9 @@ npm install
 # Run lint and tests (with 100% coverage thresholds)
 npm test
 
+# Run mutation testing
+npm run test:mutation
+
 # Run linting
 npm run lint
 
