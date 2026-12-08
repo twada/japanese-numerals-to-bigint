@@ -206,6 +206,27 @@ describe('japanese-numerals-to-bigint', function () {
         assert(japaneseNumeralsToBigInt('壱百壱拾') === 110n);
       });
     });
+    describe('"一拾" is invalid. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"', function () {
+      function commonIchiBeforeFormalTen(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: "一拾" is invalid\. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"$/);
+        });
+      }
+      commonIchiBeforeFormalTen('一拾');
+      commonIchiBeforeFormalTen('一拾七');
+      commonIchiBeforeFormalTen('壱百一拾');
+      commonIchiBeforeFormalTen('一拾万');
+      it('the digit 1 written as 壱 is valid before both 拾 and 十', function () {
+        assert(japaneseNumeralsToBigInt('壱拾') === 10n);
+        assert(japaneseNumeralsToBigInt('壱十') === 10n);
+        assert(japaneseNumeralsToBigInt('拾') === 10n);
+      });
+      it('一 in the place of one is valid after 拾', function () {
+        assert(japaneseNumeralsToBigInt('拾一') === 11n);
+      });
+    });
     describe('万,億,兆,京,垓 must appear in descending order without repetition', function () {
       function wrongOrderOfMyriads(input: string) {
         it(input, function () {

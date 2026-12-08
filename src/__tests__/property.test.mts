@@ -137,6 +137,7 @@ const KNOWN_ERROR_MESSAGES = [
   /^[十百千拾] appears more than once in subsequence$/,
   /^Positional notation following [十百千拾] must be less than 10{1,3}$/,
   /^"一百" and "一十" are invalid in common writing\. /,
+  /^"一拾" is invalid\. /,
   /^万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence$/,
   /^万,億,兆,京,垓 must appear in descending order without repetition$/,
   /^Each group delimited by 万,億,兆,京,垓 must be less than 10000$/,
