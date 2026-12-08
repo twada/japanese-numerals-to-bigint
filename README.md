@@ -206,6 +206,9 @@ npm run test:spec
 # Check that the implementation conforms to the formal specification
 npm run test:conformance
 
+# Print what the formal specification accepts and rejects among short notations, for review
+npm run review:spec
+
 # Run linting
 npm run lint
 
