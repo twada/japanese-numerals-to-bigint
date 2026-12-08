@@ -121,6 +121,14 @@ const charArb = fc.oneof(
 );
 const inputArb = fc.string({ unit: charArb, maxLength: MAX_LENGTH + 2 });
 
+function tryConvert(input: string): bigint | undefined {
+  try {
+    return japaneseNumeralsToBigInt(input);
+  } catch {
+    return undefined;
+  }
+}
+
 const KNOWN_ERROR_MESSAGES = [
   /^japaneseNumerals is empty$/,
   /^length of japaneseNumerals is too long$/,
@@ -129,6 +137,8 @@ const KNOWN_ERROR_MESSAGES = [
   /^[十百千拾] appears more than once in subsequence$/,
   /^"一百" and "一十" are invalid in common writing\. /,
   /^万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence$/,
+  /^万,億,兆,京,垓 must appear in descending order without repetition$/,
+  /^Each group delimited by 万,億,兆,京,垓 must be less than 10000$/,
   /^Each place \(十,百,千,拾\) should not have more than one digit$/,
   /^Each place \(十,百,千,拾\) should not start with zero$/,
   /^Positional notation or place of "一" should not start with zero$/,
@@ -179,6 +189,22 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
         }
         assert(typeof result === 'bigint');
         assert(result >= 0n);
+      })
+    );
+  });
+
+  it('decomposes accepted "x M y" (M: the first name of powers of myriad) into x * M + y where 0 < x < 10000 and y < M', function () {
+    fc.assert(
+      fc.property(inputArb, (input) => {
+        const value = tryConvert(input);
+        const index = input.search(/[万億兆京垓]/);
+        fc.pre(value !== undefined && index !== -1);
+        const unit = 10000n ** BigInt(MYRIADS.indexOf(input.charAt(index) as (typeof MYRIADS)[number]));
+        const x = japaneseNumeralsToBigInt(input.slice(0, index));
+        const y = index + 1 < input.length ? japaneseNumeralsToBigInt(input.slice(index + 1)) : 0n;
+        assert(x > 0n && x < 10000n);
+        assert(y < unit);
+        assert(value === x * unit + y);
       })
     );
   });

@@ -63,6 +63,8 @@ describe('japanese-numerals-to-bigint', function () {
   describe('mixture with positional notation', function () {
     testConv({ input: '一万五〇〇〇', expected: 15000n });
     testConv({ input: '一万五千八〇〇', expected: 15800n });
+    testConv({ input: '九九九九万九九九九', expected: 99999999n });
+    testConv({ input: '一億九九九九', expected: 100009999n });
   });
   describe('if 千 sen does not directly precede the name of powers of myriad or if numbers are lower than 2,000, attaching 一 ichi is optional.', function () {
     testConv({ input: '千五百', expected: 1500n });
@@ -138,8 +140,6 @@ describe('japanese-numerals-to-bigint', function () {
       }
       wrongSequence('十百千');
       wrongSequence('三十七百九千');
-      wrongSequence('四万三億二兆');
-      wrongSequence('一万一万');
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
       function wrongSequence(input: string) {
@@ -169,6 +169,39 @@ describe('japanese-numerals-to-bigint', function () {
       it('in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.', function () {
         assert(japaneseNumeralsToBigInt('壱百壱拾') === 110n);
       });
+    });
+    describe('万,億,兆,京,垓 must appear in descending order without repetition', function () {
+      function wrongOrderOfMyriads(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: 万,億,兆,京,垓 must appear in descending order without repetition$/);
+        });
+      }
+      wrongOrderOfMyriads('四万三億二兆');
+      wrongOrderOfMyriads('一万一億');
+      wrongOrderOfMyriads('一万一万');
+      wrongOrderOfMyriads('一万二万');
+      wrongOrderOfMyriads('二万一万');
+      wrongOrderOfMyriads('三万二万一万');
+      wrongOrderOfMyriads('二億一億');
+      wrongOrderOfMyriads('五兆一万一万');
+      wrongOrderOfMyriads('二千万一千万');
+    });
+    describe('Each group delimited by 万,億,兆,京,垓 must be less than 10000', function () {
+      function groupOverflow(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: Each group delimited by 万,億,兆,京,垓 must be less than 10000$/);
+        });
+      }
+      groupOverflow('一〇〇〇〇万');
+      groupOverflow('五万一〇〇〇〇');
+      groupOverflow('一万五〇〇〇〇');
+      groupOverflow('拾四万三七九〇六');
+      groupOverflow('二億七〇〇〇〇');
+      groupOverflow('五億一〇〇〇〇万');
     });
     describe('万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence', function () {
       function wrongMyriads(input: string) {
