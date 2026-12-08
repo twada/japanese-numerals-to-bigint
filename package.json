@@ -57,6 +57,8 @@
     "test:unit": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test \"./src/__tests__/*test.mts\"",
     "test:coverage": "node --experimental-strip-types --enable-source-maps --import @power-assert/node --test --experimental-test-coverage --test-coverage-exclude=\"src/__tests__/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"./src/__tests__/*test.mts\"",
     "test:mutation": "stryker run",
+    "test:spec": "quint test spec/japaneseNumerals.qnt && quint run spec/japaneseNumerals.qnt --invariant=specIsSound --max-steps=40 --verbosity=1",
+    "verify:spec": "quint verify spec/japaneseNumerals.qnt --invariant=specIsSound --max-steps=3",
     "test": "npm run lint && npm run test:coverage"
   }
 }
