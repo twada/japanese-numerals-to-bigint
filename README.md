@@ -96,6 +96,21 @@ japaneseNumeralsToBigInt('壱拾');   // 10n
 japaneseNumeralsToBigInt('壱百');   // 100n
 ```
 
+### Places (十, 百, 千) Rules
+十, 百 and 千 must appear in descending order, each at most once (十 and 拾 are the same place).
+Positional notation can follow them, but must be less than the place it follows:
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('十百千');       // Error (ascending order)
+japaneseNumeralsToBigInt('三十拾');       // Error (repeated place of ten)
+japaneseNumeralsToBigInt('二千一二三四'); // Error (write 三千二三四 instead)
+japaneseNumeralsToBigInt('二十一五');     // Error (write 三十五 instead)
+
+// ✅ Valid
+japaneseNumeralsToBigInt('五千八〇〇');   // 5800n
+japaneseNumeralsToBigInt('二千九九九');   // 2999n
+```
+
 ### Thousand (千) Rules
 When 千 directly precedes myriad powers, 一 should be attached:
 ```javascript
@@ -133,6 +148,7 @@ The library performs comprehensive validation and throws descriptive errors for:
 - Invalid characters
 - Wrong sequence of numerals
 - Duplicate place markers
+- Positional notation reaching the place it follows
 - Powers of myriad out of descending order or repeated
 - Groups delimited by powers of myriad of 10000 or more
 - Invalid positional notation
@@ -177,6 +193,12 @@ npm test
 
 # Run mutation testing
 npm run test:mutation
+
+# Check the formal specification (spec/japaneseNumerals.qnt, written in Quint)
+npm run test:spec
+
+# Check that the implementation conforms to the formal specification
+npm run test:conformance
 
 # Run linting
 npm run lint
