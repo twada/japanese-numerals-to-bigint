@@ -2,7 +2,6 @@
 
 Convert Japanese numerals (漢数字) into JavaScript BigInt values.
 
-[![Code Style][style-image]][style-url]
 [![License][license-image]][license-url]
 
 ## Features
@@ -172,9 +171,6 @@ Licensed under the [MIT](https://twada.mit-license.org) license.
 ## Author
 
 [Takuto WADA](https://github.com/twada)
-
-[style-url]: https://github.com/neostandard/neostandard
-[style-image]: https://img.shields.io/badge/code_style-neostandard-brightgreen?style=flat
 
 [license-url]: https://twada.mit-license.org
 [license-image]: https://img.shields.io/badge/license-MIT-brightgreen.svg
