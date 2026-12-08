@@ -3,33 +3,31 @@ name: Claude Code Review
 on:
   pull_request:
     types: [opened, synchronize]
-    # Optional: Only run on specific file changes
-    # paths:
-    #   - "src/**/*.ts"
-    #   - "src/**/*.tsx"
-    #   - "src/**/*.js"
-    #   - "src/**/*.jsx"
 
 jobs:
   claude-review:
-    # Optional: Filter by PR author
-    # if: |
-    #   github.event.pull_request.user.login == 'external-contributor' ||
-    #   github.event.pull_request.user.login == 'new-developer' ||
-    #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
-    
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
       issues: read
       id-token: write
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
+
+      # Install dependencies so the reviewer can verify its claims
+      # by running the linter, compiler and tests instead of guessing.
+      # Install scripts are skipped because this runs on PR code.
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
 
       - name: Run Claude Code Review
         id: claude-review
@@ -37,48 +35,48 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
-          # Prompt for automated review (no @claude mention needed)
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
+            BASE BRANCH: origin/${{ github.event.pull_request.base.ref }}
 
-            Please review this pull request and provide feedback on:
-            - Code quality and best practices
-            - Potential bugs or issues
-            - Performance considerations
-            - Security concerns
-            - Test coverage
-            
-            Be constructive and helpful in your feedback.
+            You are reviewing a pull request for a small TypeScript library that converts
+            Japanese numerals into BigInt. Your goal is a short, high-signal review: report
+            only real problems that the author would want to fix before merging.
 
-            Use inline comments for specific issues and a top-level PR comment for the overall summary.
+            Before reviewing:
+            - Read CLAUDE.md for the project's conventions and rules.
+            - Read the PR title and description (`gh pr view`) and the full diff (`gh pr diff`).
+              Treat decisions explicitly stated there as intentional; do not re-argue them.
+            - Read the surrounding code, not only the diff, when judging a change.
 
-          # Tools Claude may use to read the PR and post its review
+            Verify every claim before reporting it:
+            - Run the project's checks as needed: `npm run lint`, `npm run compile`,
+              `npm run test:unit`, `npm run rebuild`, `npx oxlint --print-config`.
+            - Use `git diff` / `git log` against the base branch to understand the change.
+            - If you could not verify something, do not report it as a finding.
+            - Quote the command output or code that supports each finding.
+
+            What to report (in order of priority):
+            1. Bugs and behavior changes: wrong results, broken edge cases, regressions
+               in error handling, type unsoundness.
+            2. Broken checks: lint, compile or test failures you reproduced.
+            3. Violations of rules written in CLAUDE.md.
+            4. Missing tests for new or changed behavior.
+
+            What NOT to report:
+            - Generic advice (performance, security, documentation) without a concrete
+              problem in this diff.
+            - Style preferences already handled by the formatter or linter config.
+            - Suggestions to split the PR, or to revisit choices the description explains.
+
+            Output:
+            - One inline comment per verified finding, on the relevant line, stating the
+              problem, the evidence, and a concrete fix.
+            - One top-level PR comment summarizing the findings and listing which checks you
+              ran with their results. If there are no findings, say so plainly in one or two
+              sentences; do not pad the review.
+
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
-
-          # Optional: Use sticky comments to make Claude reuse the same comment on subsequent pushes to the same PR
-          # use_sticky_comment: true
-          
-          # Optional: Customize review based on file types
-          # prompt: |
-          #   Review this PR focusing on:
-          #   - For TypeScript files: Type safety and proper interface usage
-          #   - For API endpoints: Security, input validation, and error handling
-          #   - For React components: Performance, accessibility, and best practices
-          #   - For tests: Coverage, edge cases, and test quality
-          
-          # Optional: Different prompts for different authors
-          # prompt: |
-          #   ${{ github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' && 
-          #   'Welcome! Please review this PR from a first-time contributor. Be encouraging and provide detailed explanations for any suggestions.' ||
-          #   'Please provide a thorough code review focusing on our coding standards and best practices.' }}
-          
-          # Optional: Add specific tools for running tests or linting (append to claude_args)
-          #   --allowedTools "Bash(npm run test),Bash(npm run lint),Bash(npm run compile)"
-          
-          # Optional: Skip review for certain conditions
-          # if: |
-          #   !contains(github.event.pull_request.title, '[skip-review]') &&
-          #   !contains(github.event.pull_request.title, '[WIP]')
-
+            --model claude-opus-5-5
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(npm run lint),Bash(npm run compile),Bash(npm run test:unit),Bash(npm run test:dist),Bash(npm run rebuild),Bash(npx oxlint --print-config)"
