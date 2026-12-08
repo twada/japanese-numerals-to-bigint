@@ -96,6 +96,12 @@ japaneseNumeralsToBigInt('壱拾');   // 10n
 japaneseNumeralsToBigInt('壱百');   // 100n
 ```
 
+Since the explicit digit 1 belongs to formal writing, where it is written as 壱, 一 is invalid before 拾 as well:
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('一拾');   // Error (write 壱拾 or 拾 instead)
+```
+
 ### Places (十, 百, 千) Rules
 十, 百 and 千 must appear in descending order, each at most once (十 and 拾 are the same place).
 Positional notation can follow them, but must be less than the place it follows:
