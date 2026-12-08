@@ -127,7 +127,12 @@ type Accumulator = {
   currentSubseqChars: CharInSubseq[];
 };
 
-function reduceAccToBigints(acc: Accumulator): bigint[] {
+const MYRIAD = 10000n;
+
+// usesMyriad: whether the sequence contains any name of powers of myriad.
+// If so, every group delimited by them must be less than 10000.
+// Otherwise the sequence is a positional notation without such a limit.
+function reduceAccToBigints(acc: Accumulator, usesMyriad: boolean): bigint[] {
   if (acc.exponent > 0n) {
     if (acc.currentSubseqChars.length === 0) {
       throw new Error(
@@ -139,29 +144,38 @@ function reduceAccToBigints(acc: Accumulator): bigint[] {
       throw new Error('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"');
     }
   }
-  const numseq = subseqCharsToBigints(acc.currentSubseqChars).map((n) => n * 10n ** acc.exponent);
-  return acc.values.concat(numseq);
+  const group = subseqCharsToBigints(acc.currentSubseqChars);
+  if (usesMyriad && group.reduce((sum, n) => sum + n, 0n) >= MYRIAD) {
+    throw new Error('Each group delimited by ' + Object.keys(POWERS_OF_MYRIAD).join(',') + ' must be less than 10000');
+  }
+  return acc.values.concat(group.map((n) => n * 10n ** acc.exponent));
 }
 
 function charsToBigints(chars: ValidCharacter[]): bigint[] {
-  return reduceAccToBigints(
-    chars.reverse().reduce(
-      (prev: Accumulator, char: ValidCharacter): Accumulator => {
-        if (isMyriadChar(char)) {
-          return {
-            values: reduceAccToBigints(prev),
-            exponent: POWERS_OF_MYRIAD[char],
-            currentSubseqChars: []
-          };
+  const acc = chars.reverse().reduce(
+    (prev: Accumulator, char: ValidCharacter): Accumulator => {
+      if (isMyriadChar(char)) {
+        const values = reduceAccToBigints(prev, true);
+        // processing right-to-left, so each name must be greater than the previous one
+        if (POWERS_OF_MYRIAD[char] <= prev.exponent) {
+          throw new Error(
+            Object.keys(POWERS_OF_MYRIAD).join(',') + ' must appear in descending order without repetition'
+          );
         }
         return {
-          ...prev,
-          currentSubseqChars: prev.currentSubseqChars.concat([char])
+          values,
+          exponent: POWERS_OF_MYRIAD[char],
+          currentSubseqChars: []
         };
-      },
-      { values: [], exponent: 0n, currentSubseqChars: [] }
-    )
+      }
+      return {
+        ...prev,
+        currentSubseqChars: prev.currentSubseqChars.concat([char])
+      };
+    },
+    { values: [], exponent: 0n, currentSubseqChars: [] }
   );
+  return reduceAccToBigints(acc, acc.exponent > 0n);
 }
 
 function charsToBigint(chars: ValidCharacter[]): bigint {

@@ -39,6 +39,7 @@
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/tap-runner": "^10.1.1",
     "@types/node": "^26.6.11",
+    "fast-check": "^4.11.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "rimraf": "^6.1.4",

@@ -107,6 +107,25 @@ japaneseNumeralsToBigInt('一千万'); // 10000000n
 japaneseNumeralsToBigInt('千五百'); // 1500n (OK when not preceding myriad)
 ```
 
+### Powers of Myriad (万, 億, 兆, 京, 垓) Rules
+Powers of myriad must appear in descending order, each at most once.
+Once any of them is used, each group delimited by them must be less than 10000 (一万):
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('二万一万');       // Error (repeated 万)
+japaneseNumeralsToBigInt('一万一億');       // Error (ascending order)
+japaneseNumeralsToBigInt('五万一〇〇〇〇'); // Error (write 六万 instead)
+japaneseNumeralsToBigInt('一〇〇〇〇万');   // Error (write 一億 instead)
+japaneseNumeralsToBigInt('二億七〇〇〇〇'); // Error (write 二億七万 instead)
+
+// ✅ Valid
+japaneseNumeralsToBigInt('九九九九万九九九九'); // 99999999n
+japaneseNumeralsToBigInt('一億九九九九');       // 100009999n
+
+// Positional notation without powers of myriad has no such limit
+japaneseNumeralsToBigInt('一〇〇〇〇〇〇〇〇'); // 100000000n
+```
+
 ## Error Handling
 
 The library performs comprehensive validation and throws descriptive errors for:
@@ -114,6 +133,8 @@ The library performs comprehensive validation and throws descriptive errors for:
 - Invalid characters
 - Wrong sequence of numerals
 - Duplicate place markers
+- Powers of myriad out of descending order or repeated
+- Groups delimited by powers of myriad of 10000 or more
 - Invalid positional notation
 - Numbers starting with zero in inappropriate contexts
 - Empty or overly long input strings
@@ -151,7 +172,7 @@ Converts a string of Japanese numerals to a BigInt value.
 # Install dependencies
 npm install
 
-# Run lint and tests (with 100% coverage thresholds)
+# Run lint and tests, including property-based tests (with 100% coverage thresholds)
 npm test
 
 # Run mutation testing

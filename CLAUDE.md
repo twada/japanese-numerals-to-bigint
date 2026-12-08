@@ -18,6 +18,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Testing Commands
 - Unit tests run directly on `.mts` files using `--experimental-strip-types`
+- Tests consist of example-based tests (`src/__tests__/test.mts`) and property-based tests with fast-check (`src/__tests__/property.test.mts`)
+  - Property-based tests generate notations from the rules in README (round-trip of positional and place value notation, decomposition of "x 万 y", the error contract) and complement example tests, which cover rejection rules
+  - When a property fails, fast-check prints the shrunk counterexample and the seed; add the counterexample as an example-based test when fixing it
 - Dist tests run on compiled `.mjs` files for production validation
 - Use `npm run test:unit` for faster development iterations
 - Use `npm run test:dist` to verify compiled output works correctly
@@ -54,6 +57,7 @@ The conversion operates through a multi-phase parsing approach:
 - **Error Handling**: Comprehensive validation including:
   - Character sequence validation
   - Duplicate place marker detection
+  - Powers of myriad must appear in descending order without repetition, and once used, each group delimited by them must be less than 10000
   - Positional notation rules
   - Special cases for formal vs. common writing styles
 
@@ -68,6 +72,7 @@ The conversion operates through a multi-phase parsing approach:
 
 - oxlint (`.oxlintrc.json`, rules ported from neostandard) and oxfmt (`.oxfmtrc.json`) for TypeScript files
 - Power-assert for test assertions with Node.js built-in test runner
+- fast-check for property-based testing
 - Node.js built-in test coverage and StrykerJS mutation testing
 - Strict type checking with comprehensive compiler options
 
