@@ -140,6 +140,8 @@ describe('japanese-numerals-to-bigint', function () {
       }
       wrongSequence('十百千');
       wrongSequence('三十七百九千');
+      wrongSequence('十拾');
+      wrongSequence('百一〇〇');
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
       function wrongSequence(input: string) {
