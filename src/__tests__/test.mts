@@ -278,10 +278,14 @@ describe('japanese-numerals-to-bigint', function () {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
-          }, /Each place \(十,百,千,拾\) should not have more than one digit/);
+          }, /^Error: Each place \(十,百,千,拾\) should not have more than one digit$/);
         });
       }
       wrongNumberOfDigitsForPlaces('六七百');
+      // not '"一百" and "一十" are invalid', since 一 is not the digit of the place
+      wrongNumberOfDigitsForPlaces('一二十');
+      wrongNumberOfDigitsForPlaces('一二百');
+      wrongNumberOfDigitsForPlaces('一二拾');
       wrongNumberOfDigitsForPlaces('二〇〇十七');
       wrongNumberOfDigitsForPlaces('三四千五六七百');
     });
