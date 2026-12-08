@@ -70,8 +70,9 @@ module japaneseNumerals {
         present: true,
         wellFormed: and {
           s[0] != "〇",
-          // 一十 and 一百 are invalid in common writing (壱拾, 壱百 and 一千 are valid)
-          not(s[0] == "一" and (s[1] == "十" or s[1] == "百")),
+          // the digit 1 before 十 and 百 is written only in formal writing, where it is 壱:
+          // 壱拾 and 壱百 are valid, 一十, 一拾 and 一百 are not (一千 is valid in common writing)
+          not(s[0] == "一" and exponent < 3),
         },
         digit: DIGITS.get(s[0]),
         rest: s.slice(2, s.length()),
@@ -179,6 +180,9 @@ module japaneseNumerals {
     assert(meaning(["一", "十"]) == Rejected),
     assert(meaning(["一", "百"]) == Rejected),
     assert(meaning(["壱", "拾"]) == Denotes(10)),
+    assert(meaning(["壱", "十"]) == Denotes(10)),
+    assert(meaning(["一", "拾"]) == Rejected),
+    assert(meaning(["壱", "百", "壱", "拾"]) == Denotes(110)),
     assert(meaning(["一", "千"]) == Denotes(1000)),
     assert(meaning(["十", "十"]) == Rejected),
     assert(meaning(["三", "十", "拾"]) == Rejected),
