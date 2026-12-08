@@ -14,6 +14,20 @@ describe('japanese-numerals-to-bigint', function () {
   describe('zero', function () {
     testConv({ input: '〇', expected: 0n });
   });
+  describe('single digit', function () {
+    testConv({ input: '一', expected: 1n });
+    testConv({ input: '二', expected: 2n });
+    testConv({ input: '三', expected: 3n });
+    testConv({ input: '四', expected: 4n });
+    testConv({ input: '五', expected: 5n });
+    testConv({ input: '六', expected: 6n });
+    testConv({ input: '七', expected: 7n });
+    testConv({ input: '八', expected: 8n });
+    testConv({ input: '九', expected: 9n });
+    testConv({ input: '壱', expected: 1n });
+    testConv({ input: '弐', expected: 2n });
+    testConv({ input: '参', expected: 3n });
+  });
   describe('positional notation', function () {
     testConv({ input: '三〇', expected: 30n });
     testConv({ input: '六八', expected: 68n });
@@ -70,6 +84,12 @@ describe('japanese-numerals-to-bigint', function () {
     testConv({ input: '一京', expected: 10000000000000000n });
     testConv({ input: '一垓', expected: 100000000000000000000n });
   });
+  describe('input length up to 32 characters', function () {
+    testConv({
+      input: '一二三四五六七八九〇一二三四五六七八九〇一二三四五六七八九〇一二',
+      expected: 12345678901234567890123456789012n
+    });
+  });
   describe('exceptional cases', function () {
     describe('throws TypeError when input is not a string', function () {
       function notAString(input: unknown) {
@@ -86,20 +106,27 @@ describe('japanese-numerals-to-bigint', function () {
       notAString(undefined);
       notAString(['一']);
     });
-    it('throws Error when input contains unsupported characters', function () {
-      assert.throws(function () {
-        japaneseNumeralsToBigInt('第百十六回');
-      }, Error);
+    describe('throws Error when input contains unsupported characters', function () {
+      function unsupportedCharacters(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: Input contains invalid character\. Allows only 〇一二三四五六七八九壱弐参十百千拾万億兆京垓$/);
+        });
+      }
+      unsupportedCharacters('第百十六回');
+      unsupportedCharacters('百2');
+      unsupportedCharacters('123');
     });
     it('throws Error when input string is empty', function () {
       assert.throws(function () {
         japaneseNumeralsToBigInt('');
-      }, Error);
+      }, /^Error: japaneseNumerals is empty$/);
     });
     it('throws Error when input string is too long', function () {
       assert.throws(function () {
         japaneseNumeralsToBigInt('一二三四五六七八九〇一二三四五六七八九〇一二三四五六七八九〇一二三');
-      }, Error);
+      }, /^Error: length of japaneseNumerals is too long$/);
     });
     describe('throws Error when input string is wrong sequence of numerals', function () {
       function wrongSequence(input: string) {
@@ -112,6 +139,7 @@ describe('japanese-numerals-to-bigint', function () {
       wrongSequence('十百千');
       wrongSequence('三十七百九千');
       wrongSequence('四万三億二兆');
+      wrongSequence('一万一万');
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
       function wrongSequence(input: string) {
