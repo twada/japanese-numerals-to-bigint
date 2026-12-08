@@ -98,10 +98,20 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
           if (prev.usedPlaces.has(char)) {
             throw new Error(char + ' appears more than once in subsequence');
           }
+          const exponent = PLACES_IN_SUBSEQ[char];
+          if (prev.lastPlace === null) {
+            // no place has appeared yet, so prev.exponent is the number of digits in positional notation
+            if (prev.exponent > exponent) {
+              throw new Error('Positional notation following ' + char + ' must be less than ' + 10n ** exponent);
+            }
+          } else if (PLACES_IN_SUBSEQ[prev.lastPlace] >= exponent) {
+            // processing right-to-left, so each place must be greater than the previous one
+            throw new Error('Wrong sequence of numerals');
+          }
           return {
             values: reduceSubseqToBigints(prev),
             currentBigints: [],
-            exponent: PLACES_IN_SUBSEQ[char],
+            exponent,
             lastPlace: char,
             usedPlaces: new Set([...prev.usedPlaces, char])
           };
@@ -184,19 +194,7 @@ function charsToBigint(chars: ValidCharacter[]): bigint {
     return 0n;
   }
 
-  let prev = 0n;
-  let sum = 0n;
-  for (const num of charsToBigints(chars)) {
-    if (num === 0n) {
-      continue;
-    }
-    if (prev >= num) {
-      throw new Error('Wrong sequence of numerals');
-    }
-    sum += num;
-    prev = num;
-  }
-  return sum;
+  return charsToBigints(chars).reduce((sum, num) => sum + num, 0n);
 }
 
 function toValidCharacters(chars: string[]): ValidCharacter[] {
