@@ -174,7 +174,7 @@ describe('japanese-numerals-to-bigint', function () {
         });
       }
       positionalTailOverflow('二十一五', /^Error: Positional notation following 十 must be less than 10$/);
-      positionalTailOverflow('三拾壱〇', /^Error: Positional notation following 拾 must be less than 10$/);
+      positionalTailOverflow('三拾一〇', /^Error: Positional notation following 拾 must be less than 10$/);
       positionalTailOverflow('百一〇〇', /^Error: Positional notation following 百 must be less than 100$/);
       positionalTailOverflow('二百一九九', /^Error: Positional notation following 百 must be less than 100$/);
       positionalTailOverflow('二千一二三四', /^Error: Positional notation following 千 must be less than 1000$/);

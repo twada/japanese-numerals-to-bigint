@@ -23,6 +23,7 @@ const JAPANESE_NUMERAL_CHARS = {
   参: 3n
 } as const;
 type JapaneseNumeralChar = keyof typeof JAPANESE_NUMERAL_CHARS;
+const formalNumeralChars: ReadonlySet<string> = new Set(['壱', '弐', '参']);
 // type JapaneseNumerals = typeof JAPANESE_NUMERAL_CHARS[JapaneseNumeralChar];
 
 const PLACES_IN_SUBSEQ = {
@@ -90,7 +91,20 @@ function reduceSubseqToBigints(acc: SubSequenceAccumulator): bigint[] {
   return acc.values.concat(seqForPlace);
 }
 
+// subseq is in right-to-left order, so it starts with positional notation or the place of '一', up to the first place
+function assertNoFormalNumeralsInPositionalNotation(subseq: CharInSubseq[]): void {
+  const firstPlace = subseq.findIndex(isPlaceInSubseqChar);
+  const digits = firstPlace === -1 ? subseq : subseq.slice(0, firstPlace);
+  // a single digit is the place of '一', where formal numerals are valid like 弐拾参
+  if (digits.length > 1 && digits.some((char) => formalNumeralChars.has(char))) {
+    throw new Error(
+      'Formal numerals (' + [...formalNumeralChars].join(',') + ') cannot be used in positional notation'
+    );
+  }
+}
+
 function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
+  assertNoFormalNumeralsInPositionalNotation(subseq);
   return reduceSubseqToBigints(
     subseq.reduce(
       (prev: SubSequenceAccumulator, char: CharInSubseq): SubSequenceAccumulator => {
