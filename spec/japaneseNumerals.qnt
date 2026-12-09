@@ -283,6 +283,11 @@ module japaneseNumerals {
   /// 〇 is the only notation of zero.
   val zeroIsWrittenOnlyAsZero = expected == Denotes(0) iff typed == ["〇"]
 
+  /// 拾 is the formal numeral of 十 and nothing else:
+  /// writing 十 in place of every 拾 changes neither acceptance nor the number.
+  val formalTenIsInterchangeable =
+    expected == meaning(typed.foldl([], (s, c) => s.append(if (c == "拾") "十" else c)))
+
   /// A notation made only of digits denotes a number with as many digits as the notation.
   val positionalNotationKeepsLength =
     // 10 ^ typed.length()
@@ -324,6 +329,7 @@ module japaneseNumerals {
   val specIsSound = all {
     expectedIsMeaning,
     zeroIsWrittenOnlyAsZero,
+    formalTenIsInterchangeable,
     positionalNotationKeepsLength,
     myriadDecomposition,
   }
