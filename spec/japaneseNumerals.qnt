@@ -46,9 +46,19 @@ module japaneseNumerals {
   // Positional notation: 二〇一七 is 2017
   // ---------------------------------------------------------------------
 
+  /// Formal numerals (daiji) among the basic numerals.
+  pure val FORMAL_DIGITS = Set("壱", "弐", "参")
+
   /// Digits only, and the first digit is not 〇.
+  /// Formal numerals are written with places (壱百弐拾参) and not in positional notation (壱弐参),
+  /// so they are valid only as a single digit, which is the place of one (弐拾参).
   pure def isPositional(s: Notation): bool =
-    if (s.length() == 0) false else s.select(c => not(isDigit(c))).length() == 0 and s[0] != "〇"
+    if (s.length() == 0) false
+    else and {
+      s.select(c => not(isDigit(c))).length() == 0,
+      s[0] != "〇",
+      s.length() == 1 or s.select(c => FORMAL_DIGITS.contains(c)).length() == 0,
+    }
 
   pure def positionalValue(s: Notation): int = s.foldl(0, (value, c) => value * 10 + DIGITS.get(c))
 
@@ -165,7 +175,10 @@ module japaneseNumerals {
   run basicNumeralsTest = all {
     assert(meaning(["一", "二", "三"]) == Denotes(123)),
     assert(meaning(["〇"]) == Denotes(0)),
-    assert(meaning(["壱", "弐", "参"]) == Denotes(123)),
+    assert(meaning(["壱"]) == Denotes(1)),
+    assert(meaning(["壱", "弐", "参"]) == Rejected),
+    assert(meaning(["一", "壱"]) == Rejected),
+    assert(meaning(["壱", "〇"]) == Rejected),
     assert(meaning(["二", "〇", "一", "七"]) == Denotes(2017)),
     assert(meaning(["〇", "一"]) == Rejected),
     assert(meaning([]) == Rejected),
@@ -183,6 +196,8 @@ module japaneseNumerals {
     assert(meaning(["壱", "十"]) == Denotes(10)),
     assert(meaning(["一", "拾"]) == Rejected),
     assert(meaning(["壱", "百", "壱", "拾"]) == Denotes(110)),
+    assert(meaning(["壱", "百", "弐", "拾", "参"]) == Denotes(123)),
+    assert(meaning(["二", "十", "参"]) == Denotes(23)),
     assert(meaning(["一", "千"]) == Denotes(1000)),
     assert(meaning(["十", "十"]) == Rejected),
     assert(meaning(["三", "十", "拾"]) == Rejected),
@@ -194,6 +209,9 @@ module japaneseNumerals {
     assert(meaning(["五", "千", "八", "〇", "〇"]) == Denotes(5800)),
     assert(meaning(["百", "九", "九"]) == Denotes(199)),
     assert(meaning(["千", "〇", "〇", "五"]) == Rejected),
+    assert(meaning(["弐", "千", "八", "〇", "〇"]) == Denotes(2800)),
+    assert(meaning(["五", "千", "参", "〇", "〇"]) == Rejected),
+    assert(meaning(["百", "弐", "参"]) == Rejected),
     assert(meaning(["二", "千", "一", "二", "三", "四"]) == Rejected),
     assert(meaning(["二", "十", "一", "五"]) == Rejected),
   }
@@ -204,6 +222,9 @@ module japaneseNumerals {
     assert(meaning(["一", "垓"]) == Denotes(10 ^ 20)),
     assert(meaning(["二", "億", "七", "万"]) == Denotes(200070000)),
     assert(meaning(["一", "千", "万"]) == Denotes(10000000)),
+    assert(meaning(["壱", "万"]) == Denotes(10000)),
+    assert(meaning(["一", "〇", "万"]) == Denotes(100000)),
+    assert(meaning(["壱", "〇", "万"]) == Rejected),
     assert(meaning(["千", "万"]) == Rejected),
     assert(meaning(["万"]) == Rejected),
     assert(meaning(["二", "万", "一", "万"]) == Rejected),
