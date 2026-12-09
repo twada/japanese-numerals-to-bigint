@@ -23,6 +23,7 @@ const JAPANESE_NUMERAL_CHARS = {
   参: 3n
 } as const;
 type JapaneseNumeralChar = keyof typeof JAPANESE_NUMERAL_CHARS;
+const formalNumeralChars: ReadonlySet<string> = new Set(['壱', '弐', '参']);
 // type JapaneseNumerals = typeof JAPANESE_NUMERAL_CHARS[JapaneseNumeralChar];
 
 const PLACES_IN_SUBSEQ = {
@@ -90,7 +91,20 @@ function reduceSubseqToBigints(acc: SubSequenceAccumulator): bigint[] {
   return acc.values.concat(seqForPlace);
 }
 
+// subseq is in right-to-left order, so it starts with positional notation or the place of '一', up to the first place
+function assertNoFormalNumeralsInPositionalNotation(subseq: CharInSubseq[]): void {
+  const firstPlace = subseq.findIndex(isPlaceInSubseqChar);
+  const digits = firstPlace === -1 ? subseq : subseq.slice(0, firstPlace);
+  // a single digit is the place of '一', where formal numerals are valid like 弐拾参
+  if (digits.length > 1 && digits.some((char) => formalNumeralChars.has(char))) {
+    throw new Error(
+      'Formal numerals (' + [...formalNumeralChars].join(',') + ') cannot be used in positional notation'
+    );
+  }
+}
+
 function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
+  assertNoFormalNumeralsInPositionalNotation(subseq);
   return reduceSubseqToBigints(
     subseq.reduce(
       (prev: SubSequenceAccumulator, char: CharInSubseq): SubSequenceAccumulator => {
@@ -98,17 +112,36 @@ function subseqCharsToBigints(subseq: CharInSubseq[]): bigint[] {
           if (prev.usedPlaces.has(char)) {
             throw new Error(char + ' appears more than once in subsequence');
           }
+          const exponent = PLACES_IN_SUBSEQ[char];
+          if (prev.lastPlace === null) {
+            // no place has appeared yet, so prev.exponent is the number of digits in positional notation
+            if (prev.exponent > exponent) {
+              throw new Error('Positional notation following ' + char + ' must be less than ' + 10n ** exponent);
+            }
+          } else if (PLACES_IN_SUBSEQ[prev.lastPlace] >= exponent) {
+            // processing right-to-left, so each place must be greater than the previous one
+            throw new Error('Wrong sequence of numerals');
+          }
           return {
             values: reduceSubseqToBigints(prev),
             currentBigints: [],
-            exponent: PLACES_IN_SUBSEQ[char],
+            exponent,
             lastPlace: char,
             usedPlaces: new Set([...prev.usedPlaces, char])
           };
         }
-        // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
-        if (char === '一' && (prev.lastPlace === '十' || prev.lastPlace === '百')) {
-          throw new Error('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"');
+        // 一 directly before a place, i.e. written as the digit of the place
+        if (char === '一' && prev.currentBigints.length === 0) {
+          // in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.
+          if (prev.lastPlace === '十' || prev.lastPlace === '百') {
+            throw new Error('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"');
+          }
+          // in formal writing, where the digit 1 is explicitly written, 1 is written as 壱
+          if (prev.lastPlace === '拾') {
+            throw new Error(
+              '"一拾" is invalid. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"'
+            );
+          }
         }
         return {
           ...prev,
@@ -184,19 +217,7 @@ function charsToBigint(chars: ValidCharacter[]): bigint {
     return 0n;
   }
 
-  let prev = 0n;
-  let sum = 0n;
-  for (const num of charsToBigints(chars)) {
-    if (num === 0n) {
-      continue;
-    }
-    if (prev >= num) {
-      throw new Error('Wrong sequence of numerals');
-    }
-    sum += num;
-    prev = num;
-  }
-  return sum;
+  return charsToBigints(chars).reduce((sum, num) => sum + num, 0n);
 }
 
 function toValidCharacters(chars: string[]): ValidCharacter[] {

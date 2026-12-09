@@ -73,7 +73,9 @@ describe('japanese-numerals-to-bigint', function () {
     testConv({ input: '一千五百万', expected: 15000000n });
   });
   describe('formal numerals called daiji: 壱,弐,参,拾', function () {
-    testConv({ input: '参弐壱', expected: 321n });
+    testConv({ input: '参百弐拾壱', expected: 321n });
+    testConv({ input: '壱万', expected: 10000n });
+    testConv({ input: '弐千八〇〇', expected: 2800n });
     testConv({ input: '弐拾参', expected: 23n });
     testConv({ input: '拾弐万参千弐百拾壱', expected: 123211n });
   });
@@ -140,8 +142,15 @@ describe('japanese-numerals-to-bigint', function () {
       }
       wrongSequence('十百千');
       wrongSequence('三十七百九千');
+      wrongSequence('百千');
+      wrongSequence('十千');
+      // 十 and 拾 are the same place
       wrongSequence('十拾');
-      wrongSequence('百一〇〇');
+      wrongSequence('三十拾');
+      wrongSequence('九拾五十');
+      it('十 and 拾 can be used in different groups delimited by 万,億,兆,京,垓', function () {
+        assert(japaneseNumeralsToBigInt('三十万二拾') === 300020n);
+      });
     });
     describe('throws Error when name of powers of 10 appears more than once in subsequence', function () {
       function wrongSequence(input: string) {
@@ -155,6 +164,33 @@ describe('japanese-numerals-to-bigint', function () {
       wrongSequence('二十五十');
       wrongSequence('三十二十');
       wrongSequence('八百五百');
+    });
+    describe('Positional notation following 十,百,千,拾 must be less than the place', function () {
+      function positionalTailOverflow(input: string, message: RegExp) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, message);
+        });
+      }
+      positionalTailOverflow('二十一五', /^Error: Positional notation following 十 must be less than 10$/);
+      positionalTailOverflow('三拾一〇', /^Error: Positional notation following 拾 must be less than 10$/);
+      positionalTailOverflow('百一〇〇', /^Error: Positional notation following 百 must be less than 100$/);
+      positionalTailOverflow('二百一九九', /^Error: Positional notation following 百 must be less than 100$/);
+      positionalTailOverflow('二千一二三四', /^Error: Positional notation following 千 must be less than 1000$/);
+      positionalTailOverflow('二千一二三四万', /^Error: Positional notation following 千 must be less than 1000$/);
+      it('positional notation less than the place can follow', function () {
+        assert(japaneseNumeralsToBigInt('二十五') === 25n);
+        assert(japaneseNumeralsToBigInt('二百九九') === 299n);
+        assert(japaneseNumeralsToBigInt('二千九九九') === 2999n);
+        assert(japaneseNumeralsToBigInt('五千八〇〇') === 5800n);
+      });
+      it('the limit comes from the lowest place', function () {
+        assert(japaneseNumeralsToBigInt('二千三百九九') === 2399n);
+        assert.throws(function () {
+          japaneseNumeralsToBigInt('二千三百一〇〇');
+        }, /^Error: Positional notation following 百 must be less than 100$/);
+      });
     });
     describe('"一百" and "一十" are invalid in common writing. 100 is just "百", and 10 is just "十"', function () {
       function explicitIchi(input: string) {
@@ -170,6 +206,27 @@ describe('japanese-numerals-to-bigint', function () {
       explicitIchi('四百一十五');
       it('in some cases, the digit 1 is explicitly written like 壱百壱拾 for 110, as opposed to 百十 in common writing.', function () {
         assert(japaneseNumeralsToBigInt('壱百壱拾') === 110n);
+      });
+    });
+    describe('"一拾" is invalid. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"', function () {
+      function commonIchiBeforeFormalTen(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: "一拾" is invalid\. In formal writing the digit 1 is written as "壱", so 10 is "壱拾" or just "拾"$/);
+        });
+      }
+      commonIchiBeforeFormalTen('一拾');
+      commonIchiBeforeFormalTen('一拾七');
+      commonIchiBeforeFormalTen('壱百一拾');
+      commonIchiBeforeFormalTen('一拾万');
+      it('the digit 1 written as 壱 is valid before both 拾 and 十', function () {
+        assert(japaneseNumeralsToBigInt('壱拾') === 10n);
+        assert(japaneseNumeralsToBigInt('壱十') === 10n);
+        assert(japaneseNumeralsToBigInt('拾') === 10n);
+      });
+      it('一 in the place of one is valid after 拾', function () {
+        assert(japaneseNumeralsToBigInt('拾一') === 11n);
       });
     });
     describe('万,億,兆,京,垓 must appear in descending order without repetition', function () {
@@ -223,10 +280,14 @@ describe('japanese-numerals-to-bigint', function () {
         it(input, function () {
           assert.throws(function () {
             japaneseNumeralsToBigInt(input);
-          }, /Each place \(十,百,千,拾\) should not have more than one digit/);
+          }, /^Error: Each place \(十,百,千,拾\) should not have more than one digit$/);
         });
       }
       wrongNumberOfDigitsForPlaces('六七百');
+      // not '"一百" and "一十" are invalid', since 一 is not the digit of the place
+      wrongNumberOfDigitsForPlaces('一二十');
+      wrongNumberOfDigitsForPlaces('一二百');
+      wrongNumberOfDigitsForPlaces('一二拾');
       wrongNumberOfDigitsForPlaces('二〇〇十七');
       wrongNumberOfDigitsForPlaces('三四千五六七百');
     });
@@ -256,6 +317,35 @@ describe('japanese-numerals-to-bigint', function () {
       placesStartsWithZero('千〇');
       placesStartsWithZero('千〇〇');
       placesStartsWithZero('〇万');
+    });
+    describe('Formal numerals (壱,弐,参) cannot be used in positional notation', function () {
+      function formalInPositional(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: Formal numerals \(壱,弐,参\) cannot be used in positional notation$/);
+        });
+      }
+      formalInPositional('壱弐参');
+      formalInPositional('弐〇壱七');
+      formalInPositional('一壱');
+      formalInPositional('壱一');
+      formalInPositional('壱〇');
+      formalInPositional('一二参');
+      formalInPositional('百弐参');
+      formalInPositional('五千参〇〇');
+      formalInPositional('壱〇万');
+      formalInPositional('一万壱〇');
+      it('a single formal numeral is the place of one, not positional notation', function () {
+        assert(japaneseNumeralsToBigInt('参') === 3n);
+        assert(japaneseNumeralsToBigInt('弐拾参') === 23n);
+        assert(japaneseNumeralsToBigInt('二十参') === 23n);
+        assert(japaneseNumeralsToBigInt('参万参') === 30003n);
+      });
+      it('formal numerals as the digit of a place can be followed by positional notation', function () {
+        assert(japaneseNumeralsToBigInt('弐千八〇〇') === 2800n);
+        assert(japaneseNumeralsToBigInt('弐千参百八〇') === 2380n);
+      });
     });
     describe('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"', function () {
       function senDirectlyPrecedesTheNameOfPowersOfMyriad(input: string) {

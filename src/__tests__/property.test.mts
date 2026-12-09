@@ -18,12 +18,11 @@ function digitChar(digit: number, formal: boolean): string {
   return char;
 }
 
-function positional(value: bigint, formalFlags: readonly boolean[]): string {
-  return value
-    .toString()
-    .split('')
-    .map((d, i) => digitChar(Number(d), formalFlags[i] ?? false))
-    .join('');
+// Formal numerals cannot be used in positional notation,
+// so `formal` takes effect only on a single digit, which is the place of one
+function positional(value: bigint, formal: boolean): string {
+  const digits = value.toString().split('');
+  return digits.map((d) => digitChar(Number(d), formal && digits.length === 1)).join('');
 }
 
 // How each of 千, 百, 十 is written when its digit is non-zero
@@ -43,7 +42,8 @@ type GroupSpec = {
   // number of places (千,百,十 from the top) written in place value notation;
   // the rest of the group is written in positional notation (e.g. 五千八〇〇)
   placesBeforePositional: number;
-  formalFlags: boolean[];
+  // use 壱,弐,参 in the place of one
+  formalOnes: boolean;
 };
 
 // bias towards 0 and 1, which are the edge cases of place value notation
@@ -64,7 +64,7 @@ const groupSpecArb: fc.Arbitrary<GroupSpec> = fc.record({
     { weight: 3, arbitrary: fc.constant(3) },
     { weight: 1, arbitrary: fc.integer({ min: 0, max: 2 }) }
   ),
-  formalFlags: fc.array(fc.boolean(), { minLength: 4, maxLength: 4 })
+  formalOnes: fc.boolean()
 });
 
 function groupValue(spec: GroupSpec): bigint {
@@ -93,7 +93,7 @@ function renderGroup(spec: GroupSpec, followedByMyriad: boolean): string {
     text += placeChars[i];
   }
   if (rest > 0n) {
-    text += positional(rest, spec.formalFlags);
+    text += positional(rest, spec.formalOnes);
   }
   // if "千" directly precedes the name of powers of myriad, "一" is attached before "千"
   return text === '千' && followedByMyriad ? '一千' : text;
@@ -135,7 +135,10 @@ const KNOWN_ERROR_MESSAGES = [
   /^Input contains invalid character\. /,
   /^Wrong sequence of numerals$/,
   /^[十百千拾] appears more than once in subsequence$/,
+  /^Positional notation following [十百千拾] must be less than 10{1,3}$/,
   /^"一百" and "一十" are invalid in common writing\. /,
+  /^"一拾" is invalid\. /,
+  /^Formal numerals \(壱,弐,参\) cannot be used in positional notation$/,
   /^万,億,兆,京,垓 cannot be adjacent to each other or be the first character of the sequence$/,
   /^万,億,兆,京,垓 must appear in descending order without repetition$/,
   /^Each group delimited by 万,億,兆,京,垓 must be less than 10000$/,
@@ -148,11 +151,28 @@ const KNOWN_ERROR_MESSAGES = [
 describe('japanese-numerals-to-bigint (property-based)', function () {
   it('converts positional notation of any number up to 32 digits back to the number', function () {
     fc.assert(
+      fc.property(fc.bigInt({ min: 0n, max: 10n ** BigInt(MAX_LENGTH) - 1n }), fc.boolean(), (value, formal) => {
+        assert(japaneseNumeralsToBigInt(positional(value, formal)) === value);
+      })
+    );
+  });
+
+  it('rejects positional notation of two or more digits containing formal numerals', function () {
+    fc.assert(
       fc.property(
-        fc.bigInt({ min: 0n, max: 10n ** BigInt(MAX_LENGTH) - 1n }),
+        fc.bigInt({ min: 10n, max: 10n ** BigInt(MAX_LENGTH) - 1n }),
         fc.array(fc.boolean(), { minLength: MAX_LENGTH, maxLength: MAX_LENGTH }),
         (value, formalFlags) => {
-          assert(japaneseNumeralsToBigInt(positional(value, formalFlags)) === value);
+          const text = value
+            .toString()
+            .split('')
+            .map((d, i) => digitChar(Number(d), formalFlags[i] ?? false))
+            .join('');
+          fc.pre(/[壱弐参]/.test(text));
+          assert.throws(
+            () => japaneseNumeralsToBigInt(text),
+            /^Error: Formal numerals \(壱,弐,参\) cannot be used in positional notation$/
+          );
         }
       )
     );

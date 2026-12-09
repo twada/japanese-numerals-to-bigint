@@ -45,7 +45,7 @@ japaneseNumeralsToBigInt('二〇一七');   // 2017n
 japaneseNumeralsToBigInt('一六〇〇');   // 1600n
 
 // Formal numerals (daiji)
-japaneseNumeralsToBigInt('壱弐参');     // 123n
+japaneseNumeralsToBigInt('壱百弐拾参'); // 123n
 japaneseNumeralsToBigInt('拾壱');       // 11n
 
 // Complex numbers
@@ -59,7 +59,7 @@ japaneseNumeralsToBigInt('一垓'); // 100000000000000000000n
 
 ### Basic Numerals
 - **Common**: 〇一二三四五六七八九
-- **Formal (daiji)**: 壱弐参 (used in legal documents)
+- **Formal (daiji)**: 壱弐参 (used in legal documents, with place values)
 
 ### Place Values
 - **十** (10¹) - ten
@@ -94,6 +94,41 @@ japaneseNumeralsToBigInt('一百');   // Error
 // ✅ Valid formal (daiji) writing
 japaneseNumeralsToBigInt('壱拾');   // 10n
 japaneseNumeralsToBigInt('壱百');   // 100n
+```
+
+Since the explicit digit 1 belongs to formal writing, where it is written as 壱, 一 is invalid before 拾 as well:
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('一拾');   // Error (write 壱拾 or 拾 instead)
+```
+
+### Places (十, 百, 千) Rules
+十, 百 and 千 must appear in descending order, each at most once (十 and 拾 are the same place).
+Positional notation can follow them, but must be less than the place it follows:
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('十百千');       // Error (ascending order)
+japaneseNumeralsToBigInt('三十拾');       // Error (repeated place of ten)
+japaneseNumeralsToBigInt('二千一二三四'); // Error (write 三千二三四 instead)
+japaneseNumeralsToBigInt('二十一五');     // Error (write 三十五 instead)
+
+// ✅ Valid
+japaneseNumeralsToBigInt('五千八〇〇');   // 5800n
+japaneseNumeralsToBigInt('二千九九九');   // 2999n
+```
+
+### Formal Numerals (壱, 弐, 参) Rules
+Formal numerals are written with place values, and cannot be used in positional notation:
+```javascript
+// ❌ Invalid
+japaneseNumeralsToBigInt('壱弐参');     // Error (write 壱百弐拾参 or 一二三 instead)
+japaneseNumeralsToBigInt('弐〇壱七');   // Error (write 二〇一七 instead)
+japaneseNumeralsToBigInt('壱〇万');     // Error (write 壱拾万 or 一〇万 instead)
+
+// ✅ Valid
+japaneseNumeralsToBigInt('弐拾参');     // 23n (参 is in the place of one)
+japaneseNumeralsToBigInt('壱万');       // 10000n
+japaneseNumeralsToBigInt('弐千八〇〇'); // 2800n (弐 is the digit of 千)
 ```
 
 ### Thousand (千) Rules
@@ -133,9 +168,11 @@ The library performs comprehensive validation and throws descriptive errors for:
 - Invalid characters
 - Wrong sequence of numerals
 - Duplicate place markers
+- Positional notation reaching the place it follows
 - Powers of myriad out of descending order or repeated
 - Groups delimited by powers of myriad of 10000 or more
 - Invalid positional notation
+- Formal numerals in positional notation
 - Numbers starting with zero in inappropriate contexts
 - Empty or overly long input strings
 
@@ -177,6 +214,15 @@ npm test
 
 # Run mutation testing
 npm run test:mutation
+
+# Check the formal specification (spec/japaneseNumerals.qnt, written in Quint)
+npm run test:spec
+
+# Check that the implementation conforms to the formal specification
+npm run test:conformance
+
+# Print what the formal specification accepts and rejects among short notations, for review
+npm run review:spec
 
 # Run linting
 npm run lint
