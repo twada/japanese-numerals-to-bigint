@@ -25,6 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Tests consist of example-based tests (`src/__tests__/test.mts`) and property-based tests with fast-check (`src/__tests__/property.test.mts`)
   - Property-based tests generate notations from the rules in README (round-trip of positional and place value notation, decomposition of "x 万 y", the error contract) and complement example tests, which cover rejection rules
   - When a property fails, fast-check prints the shrunk counterexample and the seed; add the counterexample as an example-based test when fixing it
+  - `src/__tests__/grammar.mts` is a grammar of the accepted notations, written as a regular expression composed from named parts. It tells whether any string is accepted, independently of the implementation, so properties compare the implementation with it on random strings and on notations generated from it (`fc.stringMatching`)
 - Dist tests run on compiled `.mjs` files for production validation
 - Use `npm run test:unit` for faster development iterations
 - Use `npm run test:dist` to verify compiled output works correctly
@@ -41,6 +42,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - When it fails, it lists the notations on which the specification and the implementation disagree, and the seed (set `QUINT_SEED` to reproduce)
   - Decide which side is wrong first. Then add the notation as an example to both `run` tests of the specification and example-based tests
 - When changing which notations are accepted, change the specification first, then tests, then the implementation
+  - The grammar (`src/__tests__/grammar.mts`) restates the rules about acceptance and must change together with the specification; `npm run review:spec` reports whether the two agree on every notation of up to 4 characters
+  - The grammar says nothing about the number a notation denotes; that is specified only in the Quint specification
 - Every rule of the specification names where it comes from in a comment starting with `Source:` (the kinds of sources are listed at the top of the specification)
   - Verify a source before citing it: read the page, or check the commit or the pull request
   - When a rule only mirrors what the implementation does, write `Source: none` and report it to the maintainer as an open question, rather than presenting it as intended

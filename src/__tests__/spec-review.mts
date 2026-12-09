@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { japaneseNumeralsToBigInt } from '../index.mts';
+import { isAccepted as grammarAccepts } from './grammar.mts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', 'spec', 'catalog.qnt');
 // must be the same as MAX_CATALOG_LENGTH of the catalog
@@ -148,6 +149,16 @@ print(
   disagreements.length === 0
     ? 'The implementation agrees with the specification on all of them.'
     : `The implementation DISAGREES on ${disagreements.length} notations: ${disagreements.slice(0, 20).join(', ')}`
+);
+print();
+
+const grammarDisagreements = notations.filter((notation) => grammarAccepts(notation) !== isAccepted(notation));
+print('## Agreement with the grammar');
+print();
+print(
+  grammarDisagreements.length === 0
+    ? 'The grammar (src/__tests__/grammar.mts) accepts exactly the notations that the specification accepts.'
+    : `The grammar DISAGREES on ${grammarDisagreements.length} notations: ${grammarDisagreements.slice(0, 20).join(', ')}`
 );
 print();
 

@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import fc from 'fast-check';
 import { japaneseNumeralsToBigInt } from '../index.mts';
+import { NOTATION, MAX_LENGTH, isAccepted } from './grammar.mts';
 
-const MAX_LENGTH = 32;
 const COMMON_DIGITS = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const;
 // formal numerals (daiji) exist only for 1, 2 and 3
 const FORMAL_DIGITS = ['〇', '壱', '弐', '参', '四', '五', '六', '七', '八', '九'] as const;
@@ -226,6 +226,29 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
         assert(y < unit);
         assert(value === x * unit + y);
       })
+    );
+  });
+
+  it('accepts exactly the strings that the grammar accepts', function () {
+    fc.assert(
+      fc.property(inputArb, (input) => {
+        assert((tryConvert(input) !== undefined) === isAccepted(input));
+      }),
+      // random strings rarely hit the border between acceptance and rejection
+      { numRuns: 2000 }
+    );
+  });
+
+  it('accepts every notation generated from the grammar unless it is too long', function () {
+    fc.assert(
+      fc.property(fc.stringMatching(NOTATION), (text) => {
+        if (text.length <= MAX_LENGTH) {
+          assert(typeof japaneseNumeralsToBigInt(text) === 'bigint');
+        } else {
+          assert.throws(() => japaneseNumeralsToBigInt(text), /^Error: length of japaneseNumerals is too long$/);
+        }
+      }),
+      { numRuns: 1000 }
     );
   });
 
