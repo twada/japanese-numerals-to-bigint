@@ -41,6 +41,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - When it fails, it lists the notations on which the specification and the implementation disagree, and the seed (set `QUINT_SEED` to reproduce)
   - Decide which side is wrong first. Then add the notation as an example to both `run` tests of the specification and example-based tests
 - When changing which notations are accepted, change the specification first, then tests, then the implementation
+- Every rule of the specification names where it comes from in a comment starting with `Source:` (the kinds of sources are listed at the top of the specification)
+  - Verify a source before citing it: read the page, or check the commit or the pull request
+  - When a rule only mirrors what the implementation does, write `Source: none` and report it to the maintainer as an open question, rather than presenting it as intended
+- `specIsSound` should state laws that people can judge at a glance (e.g. 拾 is interchangeable with 十). When a rule treats similar characters differently, either a law is violated or the difference is intended and has a source
 - No tool can tell whether the specification says what is intended. After changing it, run `npm run review:spec` and have a person look through the output (`spec/catalog.qnt` enumerates the notations, `src/__tests__/spec-review.mts` summarizes them)
 - Constraints of the tools: Quint has neither recursion nor string operations (a notation is a list of one-character strings), Apalache requires constant bounds (e.g. no `range(0, s.length())`), and the TLC backend overflows on numbers of 2^31 or more
 
