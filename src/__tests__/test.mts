@@ -73,7 +73,9 @@ describe('japanese-numerals-to-bigint', function () {
     testConv({ input: '一千五百万', expected: 15000000n });
   });
   describe('formal numerals called daiji: 壱,弐,参,拾', function () {
-    testConv({ input: '参弐壱', expected: 321n });
+    testConv({ input: '参百弐拾壱', expected: 321n });
+    testConv({ input: '壱万', expected: 10000n });
+    testConv({ input: '弐千八〇〇', expected: 2800n });
     testConv({ input: '弐拾参', expected: 23n });
     testConv({ input: '拾弐万参千弐百拾壱', expected: 123211n });
   });
@@ -315,6 +317,35 @@ describe('japanese-numerals-to-bigint', function () {
       placesStartsWithZero('千〇');
       placesStartsWithZero('千〇〇');
       placesStartsWithZero('〇万');
+    });
+    describe('Formal numerals (壱,弐,参) cannot be used in positional notation', function () {
+      function formalInPositional(input: string) {
+        it(input, function () {
+          assert.throws(function () {
+            japaneseNumeralsToBigInt(input);
+          }, /^Error: Formal numerals \(壱,弐,参\) cannot be used in positional notation$/);
+        });
+      }
+      formalInPositional('壱弐参');
+      formalInPositional('弐〇壱七');
+      formalInPositional('一壱');
+      formalInPositional('壱一');
+      formalInPositional('壱〇');
+      formalInPositional('一二参');
+      formalInPositional('百弐参');
+      formalInPositional('五千参〇〇');
+      formalInPositional('壱〇万');
+      formalInPositional('一万壱〇');
+      it('a single formal numeral is the place of one, not positional notation', function () {
+        assert(japaneseNumeralsToBigInt('参') === 3n);
+        assert(japaneseNumeralsToBigInt('弐拾参') === 23n);
+        assert(japaneseNumeralsToBigInt('二十参') === 23n);
+        assert(japaneseNumeralsToBigInt('参万参') === 30003n);
+      });
+      it('formal numerals as the digit of a place can be followed by positional notation', function () {
+        assert(japaneseNumeralsToBigInt('弐千八〇〇') === 2800n);
+        assert(japaneseNumeralsToBigInt('弐千参百八〇') === 2380n);
+      });
     });
     describe('if "千" directly precedes the name of powers of myriad, "一" is normally attached before "千"', function () {
       function senDirectlyPrecedesTheNameOfPowersOfMyriad(input: string) {
