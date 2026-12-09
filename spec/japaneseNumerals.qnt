@@ -7,6 +7,13 @@
 /// it reads a notation left to right, the way the rules are explained in README,
 /// whereas the implementation scans characters right to left with accumulators.
 /// Agreement between the two is checked by `src/__tests__/conformance.spec.mts`.
+///
+/// Every rule names where it comes from in a comment starting with "Source:".
+///   Wikipedia      - https://en.wikipedia.org/wiki/Japanese_numerals (section in parentheses)
+///   original tests - examples in src/__tests__/test.mts since the first commit (469c69f)
+///   PR #n          - a decision made in that pull request of twada/japanese-numerals-to-bigint
+///   commit         - a change made by the maintainer in that commit
+///   none           - mirrors the implementation, and nobody has confirmed that it is intended
 module japaneseNumerals {
   // ---------------------------------------------------------------------
   // Vocabulary
@@ -17,6 +24,7 @@ module japaneseNumerals {
   type Notation = List[str]
 
   /// Basic numerals and their values. 壱, 弐 and 参 are formal numerals (daiji).
+  /// Source: Wikipedia (Numbering in Japanese, Formal numbers)
   pure val DIGITS: str -> int = Map(
     "〇" -> 0, "一" -> 1, "二" -> 2, "三" -> 3, "四" -> 4,
     "五" -> 5, "六" -> 6, "七" -> 7, "八" -> 8, "九" -> 9,
@@ -24,14 +32,17 @@ module japaneseNumerals {
   )
 
   /// Places within a group, as exponents of 10. 拾 is the formal numeral of 十.
+  /// Source: Wikipedia (Numbering in Japanese, Formal numbers)
   pure val PLACES: str -> int = Map("十" -> 1, "拾" -> 1, "百" -> 2, "千" -> 3)
 
   /// Names of powers of myriad and the numbers they stand for.
+  /// Source: Wikipedia (Large numbers). Names above 垓 are not supported: commit 6ab6fc4
   pure val MYRIADS: str -> int = Map(
     "万" -> 10 ^ 4, "億" -> 10 ^ 8, "兆" -> 10 ^ 12, "京" -> 10 ^ 16, "垓" -> 10 ^ 20
   )
 
   pure val MYRIAD = 10000
+  /// Source: original tests. The reason for 32 is not recorded
   pure val MAX_LENGTH = 32
 
   pure def isDigit(c: str): bool = DIGITS.keys().contains(c)
@@ -49,14 +60,18 @@ module japaneseNumerals {
   /// Formal numerals (daiji) among the basic numerals.
   pure val FORMAL_DIGITS = Set("壱", "弐", "参")
 
-  /// Digits only, and the first digit is not 〇.
-  /// Formal numerals are written with places (壱百弐拾参) and not in positional notation (壱弐参),
-  /// so they are valid only as a single digit, which is the place of one (弐拾参).
   pure def isPositional(s: Notation): bool =
     if (s.length() == 0) false
     else and {
+      // digits only, 〇 for zero
+      // Source: Wikipedia (Decimal fractions: "the place value system, which uses zero")
       s.select(c => not(isDigit(c))).length() == 0,
+      // the first digit is not 〇
+      // Source: original tests
       s[0] != "〇",
+      // formal numerals are written with places (壱百弐拾参) and not in positional notation (壱弐参),
+      // so they are valid only as a single digit, which is the place of one (弐拾参)
+      // Source: PR #9. Wikipedia (Formal numbers) gives the purpose of formal numerals but not this rule
       s.length() == 1 or s.select(c => FORMAL_DIGITS.contains(c)).length() == 0,
     }
 
@@ -74,15 +89,20 @@ module japaneseNumerals {
   pure def readPlace(s: Notation, exponent: int): PlaceReading =
     if (s.length() >= 1 and isPlaceOf(s[0], exponent))
       // 十, 百 and 千 at the head are read as 一十, 一百 and 一千
+      // Source: Wikipedia (Numbering in Japanese: "100 is just 百, and 1000 is just 千")
       { present: true, wellFormed: true, digit: 1, rest: s.slice(1, s.length()) }
     else if (s.length() >= 2 and isDigit(s[0]) and isPlaceOf(s[1], exponent))
       {
         present: true,
         wellFormed: and {
+          // Source: original tests
           s[0] != "〇",
           // the digit 1 before 十 and 百 is written only in formal writing, where it is 壱:
           // 壱拾 and 壱百 are valid, 一十, 一拾 and 一百 are not (一千 is valid in common writing)
+          // Source: Wikipedia (Numbering in Japanese, Formal numbers) for 一十, 一百 and 一千; PR #9 for 一拾
           not(s[0] == "一" and exponent < 3),
+          // any other digit is valid, in common or formal writing, before either of 十 and 拾 (壱十, 二拾)
+          // Source: PR #9
         },
         digit: DIGITS.get(s[0]),
         rest: s.slice(2, s.length()),
@@ -91,13 +111,19 @@ module japaneseNumerals {
       { present: false, wellFormed: true, digit: 0, rest: s }
 
   pure def group(s: Notation): Meaning =
+    // places are read in descending order, each at most once, where 十 and 拾 are the same place
+    // Source: Wikipedia (Numbering in Japanese: "elements are combined from largest to smallest");
+    // PR #9 for 十 and 拾
     val thousands = s.readPlace(3)
     val hundreds = thousands.rest.readPlace(2)
     val tens = hundreds.rest.readPlace(1)
+    // positional notation can follow places (五千八〇〇), also after a formal digit of a place (弐千八〇〇)
+    // Source: original tests; PR #9 for 弐千八〇〇, accepted for the time being
     val positionalTail = tens.rest
     val tailValue = positionalValue(positionalTail)
     // the tail must not reach the lowest place written before it:
     // 五千八〇〇 is 5800, but 二千一二三四 is not a notation of 3234
+    // Source: PR #9
     val tailFits =
       if (tens.present) tailValue < 10
       else if (hundreds.present) tailValue < 100
@@ -128,6 +154,9 @@ module japaneseNumerals {
 
   /// A group before a name of powers of myriad must be less than 10000,
   /// and 千 alone is written as 一千 there (一千万, not 千万).
+  /// A group is required there (一万, not 万), and can be in positional notation (一〇万).
+  /// Source: PR #7 for less than 10000; Wikipedia (Numbering in Japanese) for 一千万 and 一万;
+  /// original tests for positional notation
   pure def groupBeforeMyriad(s: Notation): Meaning =
     if (s == ["千"]) Rejected
     else match group(s) {
@@ -142,6 +171,8 @@ module japaneseNumerals {
         if (not(isMyriad(c))) { ...acc, pending: acc.pending.append(c) }
         else match groupBeforeMyriad(acc.pending) {
           | Denotes(n) => {
+              // names appear in descending order without repetition
+              // Source: PR #7
               wellFormed: acc.wellFormed and MYRIADS.get(c) < acc.lastUnit,
               sum: acc.sum + n * MYRIADS.get(c),
               lastUnit: MYRIADS.get(c),
@@ -151,6 +182,7 @@ module japaneseNumerals {
         }
     )
     // the group after the last name may be omitted, or must be less than 10000 as well
+    // Source: Wikipedia (Numbering in Japanese: "zeros are implied"); PR #7 for less than 10000
     val last = if (reading.pending.length() == 0) Denotes(0) else group(reading.pending)
     match last {
       | Denotes(n) => if (reading.wellFormed and n < MYRIAD) Denotes(reading.sum + n) else Rejected
@@ -162,8 +194,12 @@ module japaneseNumerals {
   // ---------------------------------------------------------------------
 
   pure def meaning(s: Notation): Meaning =
+    // Source: original tests
     if (s.length() == 0 or s.length() > MAX_LENGTH) Rejected
+    // Source: original tests
     else if (s.select(c => not(isValidChar(c))).length() > 0) Rejected
+    // 〇 alone is zero, and no other notation is
+    // Source: original tests
     else if (s == ["〇"]) Denotes(0)
     else if (s.select(isMyriad).length() == 0) group(s)
     else myriadNotation(s)
