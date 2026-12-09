@@ -75,6 +75,7 @@ The conversion operates through a multi-phase parsing approach:
   - Places (十,百,千) must appear in descending order (十 and 拾 are the same place), and positional notation following a place must be less than the place
   - Powers of myriad must appear in descending order without repetition, and once used, each group delimited by them must be less than 10000
   - Positional notation rules
+  - Formal numerals (壱,弐,参) are valid as the digit of a place or as a single digit in the place of one, but not in positional notation of two or more digits
   - Special cases for formal vs. common writing styles
 
 ### TypeScript Configuration
