@@ -6,6 +6,9 @@ on:
 
 jobs:
   claude-review:
+    # Secrets are not passed to workflow runs triggered by bots (e.g. Dependabot),
+    # and the action refuses non-human actors, so it would always fail on bot PRs
+    if: github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     permissions:
       contents: read
