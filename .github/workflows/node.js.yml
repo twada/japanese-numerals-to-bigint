@@ -69,15 +69,34 @@ jobs:
     # without authentication, and hits the API rate limit that GitHub-hosted
     # runners share. Download it here with the job token instead, into the
     # folder where Quint looks for it before downloading.
+    # The token is only given to the download step, which runs no code from
+    # node_modules, and the archive is checked against a pinned SHA-256 before
+    # anything in it runs. When Quint expects another evaluator version, this
+    # step fails: check the new release, then update the version and digest.
+    - name: Find the Quint evaluator that the installed Quint expects
+      id: quint-evaluator
+      run: |
+        echo "version=$(node -p "require('@informalsystems/quint/dist/src/rust/binaryManager.js').QUINT_EVALUATOR_VERSION")" >> "$GITHUB_OUTPUT"
+        echo "asset=quint_evaluator-$(node -p "const t = require('@informalsystems/quint/dist/src/download.js').releaseTarget(process.platform, process.arch).value; t.triple + t.archive")" >> "$GITHUB_OUTPUT"
     - name: Install the Quint evaluator
       env:
         GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.quint-evaluator.outputs.version }}
+        ASSET: ${{ steps.quint-evaluator.outputs.asset }}
+        PINNED_VERSION: v0.8.0
+        PINNED_ASSET: quint_evaluator-x86_64-unknown-linux-gnu.tar.gz
+        PINNED_SHA256: 774020b648a887f511d040fd564a8223c62a996b80f8dc50ea24d8630235be51
       run: |
-        version=$(node -p "require('@informalsystems/quint/dist/src/rust/binaryManager.js').QUINT_EVALUATOR_VERSION")
-        target=$(node -p "const t = require('@informalsystems/quint/dist/src/download.js').releaseTarget(process.platform, process.arch).value; t.triple + t.archive")
-        dir="$HOME/.quint/rust-evaluator-$version"
+        if [ "$VERSION" != "$PINNED_VERSION" ] || [ "$ASSET" != "$PINNED_ASSET" ]; then
+          echo "::error::Quint expects $ASSET of evaluator $VERSION, but $PINNED_ASSET of $PINNED_VERSION is pinned. Update the pinned version and SHA-256."
+          exit 1
+        fi
+        archive="$RUNNER_TEMP/$ASSET"
+        gh release download "evaluator/$VERSION" --repo quint-co/quint --pattern "$ASSET" --output "$archive"
+        echo "$PINNED_SHA256  $archive" | sha256sum --check --strict -
+        dir="$HOME/.quint/rust-evaluator-$VERSION"
         mkdir -p "$dir"
-        gh release download "evaluator/$version" --repo quint-co/quint --pattern "quint_evaluator-$target" --output - | tar -xz -C "$dir"
+        tar -xzf "$archive" -C "$dir" quint_evaluator
         test -x "$dir/quint_evaluator"
     - run: npm run test:spec
     - run: npm run test:conformance
