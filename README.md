@@ -2,7 +2,10 @@
 
 Convert Japanese numerals (漢数字) into JavaScript BigInt values.
 
+[![Build Status][ci-image]][ci-url]
+[![NPM version][npm-image]][npm-url]
 [![License][license-image]][license-url]
+![Supported Node Version](https://img.shields.io/node/v/japanese-numerals-to-bigint)
 
 ## Features
 
@@ -19,6 +22,8 @@ Convert Japanese numerals (漢数字) into JavaScript BigInt values.
 ```bash
 npm install japanese-numerals-to-bigint
 ```
+
+Requires Node.js 22.12.0 or later. The package is ESM only, and ships its own TypeScript type declarations.
 
 ## Usage
 
@@ -234,6 +239,10 @@ npm run compile
 npm run rebuild
 ```
 
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 Licensed under the [MIT](https://twada.mit-license.org) license.
@@ -242,5 +251,9 @@ Licensed under the [MIT](https://twada.mit-license.org) license.
 
 [Takuto WADA](https://github.com/twada)
 
+[ci-image]: https://github.com/twada/japanese-numerals-to-bigint/actions/workflows/node.js.yml/badge.svg
+[ci-url]: https://github.com/twada/japanese-numerals-to-bigint/actions/workflows/node.js.yml
+[npm-image]: https://img.shields.io/npm/v/japanese-numerals-to-bigint.svg
+[npm-url]: https://www.npmjs.com/package/japanese-numerals-to-bigint
 [license-url]: https://twada.mit-license.org
 [license-image]: https://img.shields.io/badge/license-MIT-brightgreen.svg
