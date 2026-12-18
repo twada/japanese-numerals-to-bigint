@@ -108,6 +108,21 @@ The conversion operates through a multi-phase parsing approach:
 - If type errors are difficult to resolve, stop work and consult before resorting to `any` type
 - Prefer small commits. Follow "Conventional Commits" rules and commit by type
   - Separate commits for documentation additions, test additions, implementation additions, and refactoring
-- Only edit the Unreleased section in CHANGELOG.md (do not edit released version sections)
+- CHANGELOG.md is maintained by release-please from Conventional Commits; do not edit it by hand
+- After changing any `uses:` line in `.github/workflows/`, run `gh actions-lock`
+  and commit the updated `.github/workflows/actions.lock` in the same change
 - Since this is an OSS project, write code comments and commit messages in English
 - When both Japanese and English versions of files exist, only commit the English version files to git
+
+## Release Process
+
+Releases are automated and tokenless: release-please derives the version
+from Conventional Commits and maintains a release PR; merging it triggers
+npm trusted publishing (OIDC) with staged publishing as the final 2FA-gated
+approval. See [docs/RELEASE.md](docs/RELEASE.md) for the runbook, including
+the one-time steps for the first version of this new package.
+
+- **Never run `npm publish` locally.** The only exception is the first
+  version, staged once with `npm stage publish` as docs/RELEASE.md describes
+- Commit types matter: `fix:`/`feat:`/breaking changes trigger releases;
+  use `chore:`/`ci:`/`docs:`/`test:` for non-releasable changes

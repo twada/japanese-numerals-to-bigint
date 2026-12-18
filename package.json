@@ -7,6 +7,12 @@
     "email": "takuto.wada@gmail.com",
     "url": "https://github.com/twada"
   },
+  "bugs": "https://github.com/twada/japanese-numerals-to-bigint/issues",
+  "homepage": "https://github.com/twada/japanese-numerals-to-bigint",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/twada/japanese-numerals-to-bigint.git"
+  },
   "license": "MIT",
   "keywords": [
     "japanese",
@@ -30,6 +36,7 @@
     "src",
     "dist",
     "!**/__tests__",
+    "LICENSE",
     "CHANGELOG.md",
     "README.md",
     "package.json"
@@ -62,5 +69,8 @@
     "review:spec": "node --experimental-strip-types --enable-source-maps ./src/__tests__/spec-review.mts",
     "verify:spec": "quint verify spec/japaneseNumerals.qnt --invariant=specIsSound --max-steps=3",
     "test": "npm run lint && npm run test:coverage"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
