@@ -1,7 +1,7 @@
 {
   "name": "japanese-numerals-to-bigint",
   "description": "convert Japanese Numerals into bigint",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "author": {
     "name": "Takuto WADA",
     "email": "takuto.wada@gmail.com",
