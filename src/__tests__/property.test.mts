@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { japaneseNumeralsToBigInt } from '../index.mts';
 import { NOTATION, MAX_LENGTH, isAccepted } from './grammar.mts';
 
@@ -149,16 +149,16 @@ const KNOWN_ERROR_MESSAGES = [
 ];
 
 describe('japanese-numerals-to-bigint (property-based)', function () {
-  it('converts positional notation of any number up to 32 digits back to the number', function () {
-    fc.assert(
+  it('converts positional notation of any number up to 32 digits back to the number', async function () {
+    await fc.assert(
       fc.property(fc.bigInt({ min: 0n, max: 10n ** BigInt(MAX_LENGTH) - 1n }), fc.boolean(), (value, formal) => {
         assert(japaneseNumeralsToBigInt(positional(value, formal)) === value);
       })
     );
   });
 
-  it('rejects positional notation of two or more digits containing formal numerals', function () {
-    fc.assert(
+  it('rejects positional notation of two or more digits containing formal numerals', async function () {
+    await fc.assert(
       fc.property(
         fc.bigInt({ min: 10n, max: 10n ** BigInt(MAX_LENGTH) - 1n }),
         fc.array(fc.boolean(), { minLength: MAX_LENGTH, maxLength: MAX_LENGTH }),
@@ -178,8 +178,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('converts place value notation (mixed with daiji and positional notation) back to the number', function () {
-    fc.assert(
+  it('converts place value notation (mixed with daiji and positional notation) back to the number', async function () {
+    await fc.assert(
       fc.property(
         fc.array(fc.option(groupSpecArb, { nil: undefined }), { minLength: 1, maxLength: MYRIADS.length }),
         (groups) => {
@@ -194,8 +194,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('returns a non-negative bigint or throws Error with a known message for any string', function () {
-    fc.assert(
+  it('returns a non-negative bigint or throws Error with a known message for any string', async function () {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         let result: bigint;
         try {
@@ -213,8 +213,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('decomposes accepted "x M y" (M: the first name of powers of myriad) into x * M + y where 0 < x < 10000 and y < M', function () {
-    fc.assert(
+  it('decomposes accepted "x M y" (M: the first name of powers of myriad) into x * M + y where 0 < x < 10000 and y < M', async function () {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const value = tryConvert(input);
         const index = input.search(/[万億兆京垓]/);
@@ -229,8 +229,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('accepts exactly the strings that the grammar accepts', function () {
-    fc.assert(
+  it('accepts exactly the strings that the grammar accepts', async function () {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         assert((tryConvert(input) !== undefined) === isAccepted(input));
       }),
@@ -239,8 +239,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('accepts every notation generated from the grammar unless it is too long', function () {
-    fc.assert(
+  it('accepts every notation generated from the grammar unless it is too long', async function () {
+    await fc.assert(
       fc.property(fc.stringMatching(NOTATION), (text) => {
         if (text.length <= MAX_LENGTH) {
           assert(typeof japaneseNumeralsToBigInt(text) === 'bigint');
@@ -252,8 +252,8 @@ describe('japanese-numerals-to-bigint (property-based)', function () {
     );
   });
 
-  it('throws TypeError for any non-string input', function () {
-    fc.assert(
+  it('throws TypeError for any non-string input', async function () {
+    await fc.assert(
       fc.property(
         fc.anything().filter((v) => typeof v !== 'string'),
         (input) => {
